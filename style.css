@@ -3094,3 +3094,42 @@ dialog::backdrop {
     }
 
 }
+.checkout-note {
+    background: #f0f8f2;
+    border: 1px solid #c8e6c9;
+    border-radius: 6px;
+    padding: 12px;
+    margin: 15px 0;
+    color: #285c38;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.checkout-note i {
+    color: #25d366;
+    font-size: 18px;
+    margin-right: 5px;
+}
+/* CLEAR SHOPPING BAG BUTTON */
+
+.clear-cart-btn {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    background: transparent;
+    border: 1px solid #cba66b;
+    border-radius: 5px;
+    color: #460e1c;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.clear-cart-btn:hover {
+    background: #460e1c;
+    color: #ffffff;
+}
+
+.clear-cart-btn i {
+    margin-right: 6px;
+}

@@ -2326,6 +2326,7 @@ function buyNow(id, quantity = 1) {
         `*Saree ID: ${product.sareeCode}*`,
 
         `Colour: ${product.colour}`,
+        `View Saree: ${getSareeLink(product.id)}`,
 
         `Category: ${product.category}`,
 
@@ -2646,41 +2647,50 @@ function submitOrder(event) {
 
     // Create WhatsApp Message
 
-    const message = [
+   // Generate Order Reference
 
-        "*SAILAJA SAREE COLLECTION*",
+const orderId = generateOrderId();
 
-        "━━━━━━━━━━━━━━━━━━",
 
-        "*NEW CUSTOMER ORDER*",
+// Create WhatsApp Message
 
-        "",
+const message = [
 
-        "*CUSTOMER DETAILS*",
+    "*SAILAJA SAREE COLLECTION*",
 
-        "",
+    "━━━━━━━━━━━━━━━━━━",
 
-        `Name: ${name}`,
+    "*NEW CUSTOMER ORDER*",
 
-        `Mobile: ${phone}`,
+    `*Order ID: ${orderId}*`,
 
-        `Address: ${address}`,
+    "",
 
-        `City: ${city}`,
+    "*CUSTOMER DETAILS*",
 
-        `State: ${state}`,
+    "",
 
-        `PIN Code: ${pin}`,
+    `Name: ${name}`,
 
-        "",
+    `Mobile: ${phone}`,
 
-        "━━━━━━━━━━━━━━━━━━",
+    `Address: ${address}`,
 
-        "*ORDERED SAREES*",
+    `City: ${city}`,
 
-        ""
+    `State: ${state}`,
 
-    ];
+    `PIN Code: ${pin}`,
+
+    "",
+
+    "━━━━━━━━━━━━━━━━━━",
+
+    "*ORDERED SAREES*",
+
+    ""
+
+];
 
 
     // Add Each Saree With Exact ID
@@ -2696,6 +2706,8 @@ function submitOrder(event) {
             `*Saree ID: ${item.sareeCode}*`,
 
             `Colour: ${item.colour}`,
+             
+            `View Saree: ${getSareeLink(item.id)}`,
 
             `Category: ${item.category}`,
 
@@ -2747,9 +2759,15 @@ function submitOrder(event) {
 
     // Open Shopkeeper's WhatsApp Directly
 
-    openWhatsApp(
-        message.join("\n")
-    );
+  openWhatsApp(
+    message.join("\n")
+);
+
+closeCheckout();
+
+showToast(
+    "Please press Send in WhatsApp to submit your order."
+);
 
 }
 
@@ -4647,5 +4665,58 @@ if (document.readyState === "loading") {
 } else {
 
     openSharedSaree();
+
+}
+// ==============================
+// GENERATE ORDER REFERENCE
+// ==============================
+
+function generateOrderId() {
+
+    const date = new Date();
+
+    const year = date.getFullYear();
+
+    const month = String(
+        date.getMonth() + 1
+    ).padStart(2, "0");
+
+    const day = String(
+        date.getDate()
+    ).padStart(2, "0");
+
+    const random = crypto.randomUUID()
+        .replace(/-/g, "")
+        .slice(0, 8)
+        .toUpperCase();
+
+    return `ORD-${year}${month}${day}-${random}`;
+
+}
+// ==============================
+// CLEAR SHOPPING BAG
+// ==============================
+
+function clearCart() {
+
+    if (!cart.length) {
+
+        showToast("Your shopping bag is already empty");
+
+        return;
+
+    }
+
+    const confirmed = confirm(
+        "Are you sure you want to clear your shopping bag?"
+    );
+
+    if (!confirmed) return;
+
+    cart = [];
+
+    updateCart();
+
+    showToast("Shopping bag cleared successfully");
 
 }
