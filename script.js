@@ -623,3 +623,786 @@ function startAnimations() {
 }
 
 startAnimations();
+
+// =================================
+// PREMIUM 3D INTERACTIVE EFFECTS
+// =================================
+
+const luxuryMotion = window.matchMedia(
+    "(hover: hover) and (pointer: fine) and " +
+    "(prefers-reduced-motion: no-preference)"
+);
+
+if (luxuryMotion.matches && typeof gsap !== "undefined") {
+
+    // 3D Product Card Tilt
+
+    const luxuryGrid = document.querySelector(".product-grid");
+
+    luxuryGrid.addEventListener("pointermove", (event) => {
+
+        const card = event.target.closest(".product-card");
+
+        if (!card) return;
+        if (card.querySelector(".magnifying")) {
+
+    gsap.to(card, {
+        rotateX: 0,
+        rotateY: 0,
+        y: 0,
+        scale: 1,
+        duration: 0.2,
+        overwrite: "auto"
+    });
+
+    return;
+}
+
+        const rect = card.getBoundingClientRect();
+
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        const rotateX = -(y - centerY) / centerY * 6;
+        const rotateY = (x - centerX) / centerX * 6;
+
+        gsap.to(card, {
+            rotateX: rotateX,
+            rotateY: rotateY,
+            y: -5,
+            scale: 1.015,
+            transformPerspective: 1200,
+            duration: 0.45,
+            ease: "power2.out",
+            overwrite: "auto"
+        });
+
+        card.style.setProperty(
+            "--light-x",
+            `${x / rect.width * 100}%`
+        );
+
+        card.style.setProperty(
+            "--light-y",
+            `${y / rect.height * 100}%`
+        );
+
+    });
+
+    luxuryGrid.addEventListener("pointerout", (event) => {
+
+        const card = event.target.closest(".product-card");
+
+        if (!card) return;
+
+        if (card.contains(event.relatedTarget)) return;
+
+        gsap.to(card, {
+            rotateX: 0,
+            rotateY: 0,
+            scale: 1,
+            y: 0,
+            duration: 0.7,
+            ease: "power3.out",
+            overwrite: "auto"
+        });
+
+    });
+
+
+    // Cinematic Hero Mouse Parallax
+
+    const luxuryHero = document.querySelector(".hero");
+
+    const luxuryHeroImage = document.querySelector(
+        ".hero-image img"
+    );
+
+    const luxuryHeroContent = document.querySelector(
+        ".hero-content"
+    );
+
+    luxuryHero.addEventListener("pointermove", (event) => {
+
+        const rect = luxuryHero.getBoundingClientRect();
+
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+
+        gsap.to(luxuryHeroImage, {
+            x: x * 22,
+            y: y * 18,
+            duration: 1.2,
+            ease: "power3.out",
+            overwrite: "auto"
+        });
+
+        gsap.to(luxuryHeroContent, {
+            x: x * -12,
+            y: y * -8,
+            duration: 1.2,
+            ease: "power3.out",
+            overwrite: "auto"
+        });
+
+    });
+
+    luxuryHero.addEventListener("pointerleave", () => {
+
+        gsap.to(
+            [luxuryHeroImage, luxuryHeroContent],
+            {
+                x: 0,
+                y: 0,
+                duration: 1,
+                ease: "power3.out",
+                overwrite: "auto"
+            }
+        );
+
+    });
+
+
+    // Magnetic Luxury Buttons
+
+    document.querySelectorAll(".gold-btn").forEach(button => {
+
+        button.addEventListener("pointermove", event => {
+
+            const rect = button.getBoundingClientRect();
+
+            const x = event.clientX - rect.left - rect.width / 2;
+
+            const y = event.clientY - rect.top - rect.height / 2;
+
+            gsap.to(button, {
+                x: x * 0.12,
+                y: y * 0.2,
+                duration: 0.4,
+                ease: "power2.out",
+                overwrite: "auto"
+            });
+
+        });
+
+        button.addEventListener("pointerleave", () => {
+
+            gsap.to(button, {
+                x: 0,
+                y: 0,
+                duration: 0.6,
+                ease: "power3.out",
+                overwrite: "auto"
+            });
+
+        });
+
+    });
+
+}
+
+// ==================================
+// LUXURY 3D SAREE CAROUSEL
+// ==================================
+
+const royalStage = document.getElementById("royal-stage");
+
+if (royalStage && products.length > 0) {
+
+    let royalIndex = 0;
+    let dragStartX = 0;
+    let dragging = false;
+    let suppressClick = false;
+
+    const royalProducts = products;
+
+    // Create Saree Cards
+
+    royalStage.innerHTML = royalProducts.map((product, index) => `
+        <button
+            class="royal-card"
+            data-index="${index}"
+            aria-label="Explore ${product.name}">
+
+            <img
+                src="${product.image}"
+                alt="${product.name}"
+                loading="lazy"
+                draggable="false">
+
+        </button>
+    `).join("");
+
+    const royalCards = royalStage.querySelectorAll(".royal-card");
+
+    // Update 3D Carousel
+
+    function updateRoyalCarousel() {
+
+        const mobile = window.innerWidth <= 768;
+
+        const spacing = mobile ? 105 : 220;
+
+        const total = royalProducts.length;
+
+        royalCards.forEach((card, index) => {
+
+            let offset = index - royalIndex;
+
+            if (offset > total / 2) {
+                offset -= total;
+            }
+
+            if (offset < -total / 2) {
+                offset += total;
+            }
+
+            const distance = Math.abs(offset);
+
+            const translateX = offset * spacing;
+
+            const translateZ = -distance * 130;
+
+            const rotateY = offset * -32;
+
+            const scale = Math.max(
+                0.5,
+                1 - distance * 0.12
+            );
+
+            card.style.transform = `
+                translateX(calc(-50% + ${translateX}px))
+                translateZ(${translateZ}px)
+                rotateY(${rotateY}deg)
+                scale(${scale})
+            `;
+
+            card.style.zIndex = 10 - distance;
+
+            card.style.opacity =
+                distance > 2 ? 0 : 1 - distance * 0.22;
+
+            card.style.filter =
+                `brightness(${1 - Math.min(distance, 3) * 0.12})`;
+
+            card.style.pointerEvents =
+                distance > 2 ? "none" : "auto";
+
+            card.tabIndex = distance > 2 ? -1 : 0;
+
+            card.classList.toggle(
+                "active",
+                offset === 0
+            );
+
+        });
+
+        // Update Selected Product Details
+
+        const product = royalProducts[royalIndex];
+
+        document.getElementById("royal-name").textContent =
+            product.name;
+
+        document.getElementById("royal-category").textContent =
+            product.category;
+
+        document.getElementById("royal-price").textContent =
+            money(product.price);
+
+        document.getElementById("royal-counter").textContent =
+            String(royalIndex + 1).padStart(2, "0") +
+            " / " +
+            String(total).padStart(2, "0");
+
+    }
+
+    // Rotate Carousel
+
+    function moveRoyalCarousel(direction) {
+
+        royalIndex = (
+            royalIndex +
+            direction +
+            royalProducts.length
+        ) % royalProducts.length;
+
+        updateRoyalCarousel();
+
+    }
+
+    // Previous Button
+
+    document.getElementById("royal-prev")
+        .addEventListener("click", () => {
+
+            moveRoyalCarousel(-1);
+
+        });
+
+    // Next Button
+
+    document.getElementById("royal-next")
+        .addEventListener("click", () => {
+
+            moveRoyalCarousel(1);
+
+        });
+
+    // Click on Saree Card
+
+    royalCards.forEach((card, index) => {
+
+        card.addEventListener("click", () => {
+
+            if (suppressClick) return;
+
+            if (index === royalIndex) {
+
+                openProduct(royalProducts[index].id);
+
+            } else {
+
+                royalIndex = index;
+
+                updateRoyalCarousel();
+
+            }
+
+        });
+
+    });
+
+    // Explore Button
+
+    document.getElementById("royal-explore")
+        .addEventListener("click", () => {
+
+            openProduct(
+                royalProducts[royalIndex].id
+            );
+
+        });
+
+    // Mouse Drag and Mobile Swipe
+
+    royalStage.addEventListener("pointerdown", event => {
+
+        if (event.button !== 0) return;
+
+        dragStartX = event.clientX;
+
+        dragging = true;
+
+        suppressClick = false;
+
+    });
+
+    window.addEventListener("pointerup", event => {
+
+        if (!dragging) return;
+
+        const difference = event.clientX - dragStartX;
+
+        if (Math.abs(difference) > 45) {
+
+            suppressClick = true;
+
+            moveRoyalCarousel(
+                difference < 0 ? 1 : -1
+            );
+
+            setTimeout(() => {
+                suppressClick = false;
+            }, 100);
+
+        }
+
+        dragging = false;
+
+    });
+
+    window.addEventListener("pointercancel", () => {
+        dragging = false;
+    });
+
+    // Keyboard Navigation
+
+    royalStage.addEventListener("keydown", event => {
+
+        if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            moveRoyalCarousel(-1);
+        }
+
+        if (event.key === "ArrowRight") {
+            event.preventDefault();
+            moveRoyalCarousel(1);
+        }
+
+    });
+
+    // Responsive Carousel
+
+    window.addEventListener(
+        "resize",
+        updateRoyalCarousel
+    );
+
+    // Initialize
+
+    updateRoyalCarousel();
+
+}
+
+// ==================================
+// LUXURY EDITORIAL ANIMATIONS
+// ==================================
+
+(() => {
+
+    const editorial = document.querySelector(".editorial");
+
+    if (!editorial) return;
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (
+        reducedMotion ||
+        typeof gsap === "undefined" ||
+        typeof ScrollTrigger === "undefined"
+    ) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Cinematic Image Reveal
+
+    gsap.from(".editorial-main-image", {
+
+        clipPath: "inset(100% 0 0 0)",
+        duration: 1.6,
+        ease: "power4.out",
+
+        scrollTrigger: {
+            trigger: editorial,
+            start: "top 75%",
+            once: true
+        }
+
+    });
+
+    // Secondary Image Entrance
+
+    gsap.from(".editorial-small-image", {
+
+        opacity: 0,
+        y: 70,
+        duration: 1.4,
+        delay: 0.3,
+        ease: "power3.out",
+
+        scrollTrigger: {
+            trigger: editorial,
+            start: "top 70%",
+            once: true
+        }
+
+    });
+
+    // Elegant Text Reveal
+
+    gsap.from(".editorial-content > *", {
+
+        opacity: 0,
+        y: 40,
+        duration: 1.2,
+        stagger: 0.15,
+        ease: "power3.out",
+
+        scrollTrigger: {
+            trigger: ".editorial-content",
+            start: "top 85%",
+            once: true
+        }
+
+    });
+
+    // Floating Brand Seal
+
+    gsap.fromTo(".editorial-stamp",
+
+        { rotation: -15, y: -20 },
+
+        {
+            rotation: 15,
+            y: 20,
+            ease: "none",
+
+            scrollTrigger: {
+                trigger: editorial,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 1.5
+            }
+        }
+
+    );
+
+    // Photography Parallax
+
+    gsap.fromTo(".editorial-main-image img",
+
+        { yPercent: -3, scale: 1.12 },
+
+        {
+            yPercent: 3,
+            scale: 1.12,
+            ease: "none",
+
+            scrollTrigger: {
+                trigger: editorial,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 1
+            }
+        }
+
+    );
+
+})();
+
+// =================================
+// LUXURY NAVIGATION SCROLL EFFECT
+// =================================
+
+(() => {
+
+    const navbar = document.querySelector(
+        "#navbar, .navbar, .site-header, header"
+    );
+
+    if (!navbar) return;
+
+    navbar.classList.add("luxury-navbar");
+
+    function updateLuxuryNavbar() {
+
+        navbar.classList.toggle(
+            "nav-scrolled",
+            window.scrollY > 50
+        );
+
+    }
+
+    window.addEventListener(
+        "scroll",
+        updateLuxuryNavbar,
+        { passive: true }
+    );
+
+    updateLuxuryNavbar();
+
+})();
+
+// =================================
+// INTERACTIVE SAREE MAGNIFIER
+// =================================
+
+(() => {
+
+    const zoomLevel = 2.5;
+
+    const desktop = window.matchMedia(
+        "(hover: hover) and (pointer: fine)"
+    );
+
+    function enableMagnifier(container) {
+
+        if (container.dataset.magnifierReady) return;
+
+        const image = container.querySelector("img");
+
+        if (!image) return;
+
+        container.dataset.magnifierReady = "true";
+
+        container.classList.add("saree-magnifiable");
+
+        const lens = document.createElement("div");
+
+        lens.className = "saree-magnifier";
+
+        lens.setAttribute("aria-hidden", "true");
+
+        container.appendChild(lens);
+
+        // Move Magnifying Glass
+
+        container.addEventListener("pointermove", event => {
+
+            if (!desktop.matches) return;
+
+            if (!image.complete || !image.naturalWidth) return;
+
+            // Keep product buttons accessible
+
+            if (event.target.closest("button, a")) {
+                hideMagnifier();
+                return;
+            }
+
+            container.classList.add("magnifying");
+
+            const rect = image.getBoundingClientRect();
+
+            const parentRect =
+                container.getBoundingClientRect();
+
+            const x = event.clientX - rect.left;
+
+            const y = event.clientY - rect.top;
+
+            if (
+                x < 0 || y < 0 ||
+                x > rect.width || y > rect.height
+            ) {
+                hideMagnifier();
+                return;
+            }
+
+            const radius = 70;
+
+            const imageScale = Math.max(
+                rect.width / image.naturalWidth,
+                rect.height / image.naturalHeight
+            );
+
+            const imageWidth =
+                image.naturalWidth * imageScale;
+
+            const imageHeight =
+                image.naturalHeight * imageScale;
+
+            const cropX = (imageWidth - rect.width) / 2;
+
+            const cropY = (imageHeight - rect.height) / 2;
+
+            lens.style.backgroundImage =
+                `url("${image.currentSrc || image.src}")`;
+
+            lens.style.backgroundSize =
+                `${imageWidth * zoomLevel}px
+                 ${imageHeight * zoomLevel}px`;
+
+            lens.style.left =
+                event.clientX - parentRect.left - radius + "px";
+
+            lens.style.top =
+                event.clientY - parentRect.top - radius + "px";
+
+            lens.style.backgroundPosition =
+                `${radius - (x + cropX) * zoomLevel}px
+                 ${radius - (y + cropY) * zoomLevel}px`;
+
+            lens.classList.add("visible");
+
+        });
+
+        // Hide Magnifying Glass
+
+        function hideMagnifier() {
+
+            lens.classList.remove("visible");
+
+            container.classList.remove("magnifying");
+
+        }
+
+        container.addEventListener(
+            "pointerleave",
+            hideMagnifier
+        );
+
+    }
+
+    // Apply to Existing Product Images
+
+    function initializeMagnifiers() {
+
+        document.querySelectorAll(
+            ".product-image"
+        ).forEach(enableMagnifier);
+
+    }
+
+    initializeMagnifiers();
+
+    // Support Search and Product Filters
+
+    const grid = document.querySelector(".product-grid");
+
+    if (grid) {
+
+        const observer = new MutationObserver(
+            initializeMagnifiers
+        );
+
+        observer.observe(grid, {
+            childList: true,
+            subtree: true
+        });
+
+    }
+
+})();
+
+// ==================================
+// LUXURY CART ICON ANIMATION
+// ==================================
+
+(() => {
+
+    document.addEventListener("click", event => {
+
+        const addButton = event.target.closest(
+            ".add-to-cart, .add-cart, .add-btn, [data-add-to-cart]"
+        );
+
+        if (!addButton) return;
+
+        const cartIcon = document.querySelector(
+            "#cartBtn, #cartButton, .cart-btn, .cart-icon"
+        );
+
+        if (!cartIcon) return;
+
+        cartIcon.classList.remove("cart-icon-pulse");
+
+        void cartIcon.offsetWidth;
+
+        cartIcon.classList.add("cart-icon-pulse");
+
+        setTimeout(() => {
+
+            cartIcon.classList.remove("cart-icon-pulse");
+
+        }, 500);
+
+    });
+
+})();
+
+// =================================
+// ADVANCED COLLECTION FILTERS
+// =================================
+
+
+
+
+
+
