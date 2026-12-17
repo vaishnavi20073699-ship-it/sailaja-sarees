@@ -48,6 +48,14 @@
             <button class="menu-btn" onclick="toggleMenu()" aria-label="Toggle menu">
                 <i class="fa-solid fa-bars"></i>
             </button>
+            <button class="nav-wishlist"
+        onclick="openWishlist()"
+        aria-label="View wishlist">
+
+    <i class="fa-regular fa-heart"></i>
+    <span id="wishlist-count">0</span>
+
+</button>
         </div>
     </header>
 
@@ -319,6 +327,105 @@
     <div id="toast" role="status"></div>
 
     <!-- GSAP -->
+     <!-- Customer Checkout Form -->
+
+<dialog id="checkout-modal">
+
+    <div class="checkout-container">
+
+        <button class="checkout-close"
+                onclick="closeCheckout()">
+            &times;
+        </button>
+
+        <h2>Complete Your Order</h2>
+
+        <p class="checkout-subtitle">
+            SAILAJA SAREE COLLECTION
+        </p>
+
+        <form id="checkout-form"
+              onsubmit="submitOrder(event)">
+
+            <label>Full Name</label>
+
+            <input type="text"
+                   id="customer-name"
+                   placeholder="Enter your full name"
+                   required>
+
+            <label>Mobile Number</label>
+
+            <input type="tel"
+                   id="customer-phone"
+                   placeholder="Enter mobile number"
+                   pattern="[6-9][0-9]{9}"
+                   maxlength="10"
+                   required>
+
+            <label>Delivery Address</label>
+
+            <textarea id="customer-address"
+                      placeholder="House number, street and area"
+                      required></textarea>
+
+            <div class="checkout-row">
+
+                <div>
+                    <label>City</label>
+                    <input type="text"
+                           id="customer-city"
+                           placeholder="City"
+                           required>
+                </div>
+
+                <div>
+                    <label>PIN Code</label>
+                    <input type="text"
+                           id="customer-pin"
+                           placeholder="PIN Code"
+                           pattern="[1-9][0-9]{5}"
+                           maxlength="6"
+                           required>
+                </div>
+
+            </div>
+
+            <label>State</label>
+
+            <input type="text"
+                   id="customer-state"
+                   placeholder="State"
+                   required>
+
+            <div class="checkout-summary">
+
+                <span>Order Subtotal</span>
+
+                <strong id="checkout-total">
+                    ₹0
+                </strong>
+
+            </div>
+
+            <p class="checkout-note">
+                Delivery charges and payment will
+                be confirmed on WhatsApp.
+            </p>
+
+            <button type="submit"
+                    class="checkout-submit">
+
+                <i class="fa-brands fa-whatsapp"></i>
+                Share Order via WhatsApp
+
+            </button>
+
+        </form>
+
+    </div>
+
+</dialog>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
