@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vaishnavi20073699-ship-it.github.io/sailaja-sarees/sitemap.xml
