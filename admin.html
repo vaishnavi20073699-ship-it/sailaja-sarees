@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <meta name="theme-color" content="#460e1c">
+
+    <title>Sailaja Sarees | Admin Portal</title>
+
+    <link rel="icon" href="favicon.png">
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <link rel="stylesheet" href="admin.css">
+
+</head>
+
+<body>
+
+    <!-- =========================
+         LOADING SCREEN
+    ========================== -->
+
+    <div id="admin-loader">
+
+        <div class="loader-content">
+
+            <h1>SAILAJA</h1>
+
+            <p>ADMIN PORTAL</p>
+
+            <div class="loading-spinner"></div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         LOGIN PAGE
+    ========================== -->
+
+    <section id="login-page" hidden>
+
+        <div class="login-card">
+
+            <img src="favicon.png"
+                 class="login-logo"
+                 alt="Sailaja Sarees">
+
+            <span class="eyebrow">
+                PRIVATE ACCESS
+            </span>
+
+            <h1>Welcome Back</h1>
+
+            <p class="login-description">
+                Sign in to manage your saree collection.
+            </p>
+
+            <form id="login-form">
+
+                <div class="form-group">
+
+                    <label for="login-email">
+                        Email Address
+                    </label>
+
+                    <div class="input-wrapper">
+
+                        <i class="fa-regular fa-envelope"></i>
+
+                        <input type="email"
+                               id="login-email"
+                               placeholder="Enter your email"
+                               autocomplete="username"
+                               required>
+
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="login-password">
+                        Password
+                    </label>
+
+                    <div class="input-wrapper">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input type="password"
+                               id="login-password"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               required>
+
+                        <button type="button"
+                                id="toggle-password"
+                                aria-label="Show password">
+
+                            <i class="fa-regular fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <p id="login-error"
+                   class="error-message"
+                   role="alert"></p>
+
+                <button type="submit"
+                        id="login-btn"
+                        class="primary-btn">
+
+                    Sign In
+
+                    <i class="fa-solid fa-arrow-right"></i>
+
+                </button>
+
+            </form>
+
+            <a href="index.html"
+               class="back-website">
+
+                <i class="fa-solid fa-arrow-left"></i>
+
+                Back to Website
+
+            </a>
+
+            <p class="secure-note">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                Authorized personnel only
+
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         ADMIN APPLICATION
+    ========================== -->
+
+    <div id="admin-app" hidden>
+
+        <div id="sidebar-overlay"></div>
+
+
+        <!-- SIDEBAR -->
+
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-brand">
+
+                <img src="favicon.png"
+                     alt="Sailaja Sarees">
+
+                <h2>SAILAJA</h2>
+
+                <span>ADMIN PORTAL</span>
+
+            </div>
+
+            <p class="sidebar-label">
+                MANAGEMENT
+            </p>
+
+            <nav class="sidebar-nav">
+
+                <button class="nav-item active"
+                        data-page="dashboard">
+
+                    <i class="fa-solid fa-chart-pie"></i>
+
+                    Dashboard
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="add-saree">
+
+                    <i class="fa-solid fa-circle-plus"></i>
+
+                    Add Saree
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="manage-sarees">
+
+                    <i class="fa-solid fa-boxes-stacked"></i>
+
+                    Manage Sarees
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="colour-variants">
+
+                    <i class="fa-solid fa-palette"></i>
+
+                    Colour Variants
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="find-saree">
+
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                    Find Saree
+
+                </button>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <a href="index.html"
+                   target="_blank"
+                   rel="noopener noreferrer">
+
+                    <i class="fa-solid fa-globe"></i>
+
+                    View Website
+
+                </a>
+
+                <button id="logout-btn">
+
+                    <i class="fa-solid fa-right-from-bracket"></i>
+
+                    Logout
+
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- =========================
+             MAIN CONTENT
+        ========================== -->
+
+        <main class="admin-main">
+
+
+            <!-- TOP HEADER -->
+
+            <header class="admin-header">
+
+                <div class="header-left">
+
+                    <button id="mobile-menu"
+                            aria-label="Open navigation"
+                            aria-expanded="false">
+
+                        <i class="fa-solid fa-bars"></i>
+
+                    </button>
+
+                    <div>
+
+                        <h2 id="page-title">
+                            Dashboard
+                        </h2>
+
+                        <p id="current-date"></p>
+
+                    </div>
+
+                </div>
+
+                <div class="admin-profile">
+
+                    <div class="profile-icon">
+
+                        <i class="fa-solid fa-user"></i>
+
+                    </div>
+
+                    <div>
+
+                        <strong>Administrator</strong>
+
+                        <small id="admin-email"></small>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- =========================
+                 DASHBOARD
+            ========================== -->
+
+            <section class="admin-page active"
+                     id="dashboard">
+
+                <div class="welcome-banner">
+
+                    <div>
+
+                        <span>SAILAJA SAREE COLLECTION</span>
+
+                        <h1>Welcome, Admin</h1>
+
+                        <p>
+                            Manage your collection from one place.
+                        </p>
+
+                    </div>
+
+                    <button class="gold-btn"
+                            data-go="add-saree">
+
+                        <i class="fa-solid fa-plus"></i>
+
+                        Add New Saree
+
+                    </button>
+
+                </div>
+
+
+                <!-- STATISTICS -->
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+
+                        <div class="stat-icon maroon">
+
+                            <i class="fa-solid fa-boxes-stacked"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p>Total Sarees</p>
+
+                            <h2 id="total-sarees">—</h2>
+
+                        </div>
+
+                    </div>
+
+                    <div class="stat-card">
+
+                        <div class="stat-icon green">
+
+                            <i class="fa-solid fa-circle-check"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p>Available</p>
+
+                            <h2 id="available-sarees">—</h2>
+
+                        </div>
+
+                    </div>
+
+                    <div class="stat-card">
+
+                        <div class="stat-icon red">
+
+                            <i class="fa-solid fa-box-open"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p>Sold Out</p>
+
+                            <h2 id="soldout-sarees">—</h2>
+
+                        </div>
+
+                    </div>
+
+                    <div class="stat-card">
+
+                        <div class="stat-icon gold">
+
+                            <i class="fa-solid fa-layer-group"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p>Categories</p>
+
+                            <h2 id="total-categories">—</h2>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- QUICK ACTIONS -->
+
+                <div class="content-card">
+
+                    <h2>Quick Actions</h2>
+
+                    <div class="quick-actions">
+
+                        <button data-go="add-saree">
+
+                            <i class="fa-solid fa-circle-plus"></i>
+
+                            Add Saree
+
+                        </button>
+
+                        <button data-go="manage-sarees">
+
+                            <i class="fa-solid fa-pen-to-square"></i>
+
+                            Manage Collection
+
+                        </button>
+
+                        <button data-go="colour-variants">
+
+                            <i class="fa-solid fa-palette"></i>
+
+                            Add Colour
+
+                        </button>
+
+                        <button data-go="find-saree">
+
+                            <i class="fa-solid fa-magnifying-glass"></i>
+
+                            Find Saree ID
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- RECENT PRODUCTS -->
+
+                <div class="content-card">
+
+                    <div class="section-header">
+
+                        <h2>Recently Added Sarees</h2>
+
+                        <button class="text-btn"
+                                data-go="manage-sarees">
+
+                            View All
+
+                        </button>
+
+                    </div>
+
+                    <div id="recent-products"
+                         class="admin-product-grid">
+
+                        <p>Loading collection...</p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =========================
+                 ADD SAREE PAGE
+            ========================== -->
+
+            <section class="admin-page"
+                     id="add-saree"
+                     hidden>
+
+                <div class="content-card">
+
+                    <div class="section-header">
+
+                        <div>
+
+                            <h2>Add New Saree</h2>
+
+                            <p>
+                                Create a new design and its first colour.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <form id="add-saree-form">
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+
+                                <label for="saree-name">
+                                    Saree Name *
+                                </label>
+
+                                <input type="text"
+                                       id="saree-name"
+                                       maxlength="150"
+                                       placeholder="Enter saree name"
+                                       required>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="saree-category">
+                                    Category *
+                                </label>
+
+                                <select id="saree-category"
+                                        required>
+
+                                    <option value="">
+                                        Select Category
+                                    </option>
+
+                                    <option value="Silk">Silk</option>
+
+                                    <option value="Designer">
+                                        Designer
+                                    </option>
+
+                                    <option value="Cotton">Cotton</option>
+
+                                    <option value="Wedding">Wedding</option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="saree-price">
+                                    Price (₹) *
+                                </label>
+
+                                <input type="number"
+                                       id="saree-price"
+                                       min="0.01"
+                                       max="99999999.99"
+                                       step="0.01"
+                                       placeholder="2499"
+                                       required>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="saree-colour">
+                                    Colour *
+                                </label>
+
+                                <input type="text"
+                                       id="saree-colour"
+                                       maxlength="80"
+                                       placeholder="Enter saree colour"
+                                       required>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="saree-tag">
+                                    Product Tag
+                                </label>
+
+                                <select id="saree-tag">
+
+                                    <option value="">No Tag</option>
+
+                                    <option value="NEW ARRIVAL">
+                                        New Arrival
+                                    </option>
+
+                                    <option value="BESTSELLER">
+                                        Bestseller
+                                    </option>
+
+                                    <option value="PREMIUM">
+                                        Premium
+                                    </option>
+
+                                    <option value="BRIDAL EDIT">
+                                        Bridal Edit
+                                    </option>
+
+                                    <option value="TRENDING">
+                                        Trending
+                                    </option>
+
+                                    <option value="EVERYDAY EDIT">
+                                        Everyday Edit
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="saree-availability">
+                                    Availability
+                                </label>
+
+                                <select id="saree-availability">
+
+                                    <option value="true">
+                                        Available
+                                    </option>
+
+                                    <option value="false">
+                                        Sold Out
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="saree-description">
+                                Description
+                            </label>
+
+                            <textarea id="saree-description"
+                                      rows="5"
+                                      maxlength="2000"
+                                      placeholder="Describe the fabric, design and occasion..."></textarea>
+
+                        </div>
+
+
+                        <!-- PHOTO UPLOAD -->
+
+                        <div class="form-group">
+
+                            <label for="saree-image">
+                                Saree Photograph
+                            </label>
+
+                            <label class="upload-area"
+                                   for="saree-image">
+
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+
+                                <h3>Upload Saree Photo</h3>
+
+                                <p>JPG, PNG or WebP — Maximum 5 MB</p>
+
+                                <input type="file"
+                                       id="saree-image"
+                                       accept="image/jpeg,image/png,image/webp">
+
+                            </label>
+
+                            <img id="image-preview"
+                                 class="image-preview"
+                                 alt="Selected saree preview"
+                                 hidden>
+
+                        </div>
+
+
+                        <!-- PUBLISHING -->
+
+                        <div class="publish-option">
+
+                            <input type="checkbox"
+                                   id="saree-published">
+
+                            <label for="saree-published">
+
+                                Publish on customer website
+
+                            </label>
+
+                        </div>
+
+                        <div class="info-note">
+
+                            <i class="fa-solid fa-circle-info"></i>
+
+                            A permanent saree ID will be generated
+                            automatically when saved. Leave publishing
+                            unchecked to save a draft.
+
+                        </div>
+
+                        <button type="submit"
+                                class="primary-btn"
+                                id="save-saree-btn">
+
+                            <i class="fa-solid fa-floppy-disk"></i>
+
+                            Save Saree
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+
+            <!-- =========================
+                 MANAGE SAREES
+            ========================== -->
+
+            <section class="admin-page"
+                     id="manage-sarees"
+                     hidden>
+
+                <div class="content-card">
+
+                    <div class="section-header">
+
+                        <div>
+
+                            <h2>Manage Collection</h2>
+
+                            <p>
+                                Edit products and manage availability.
+                            </p>
+
+                        </div>
+
+                        <button class="primary-btn"
+                                data-go="add-saree">
+
+                            <i class="fa-solid fa-plus"></i>
+
+                            Add Saree
+
+                        </button>
+
+                    </div>
+
+                    <div class="management-filters">
+
+                        <input type="search"
+                               id="manage-search"
+                               aria-label="Search collection"
+                               placeholder="Search name, colour or Saree ID">
+
+                        <select id="manage-category"
+                                aria-label="Filter by category">
+
+                            <option value="all">
+                                All Categories
+                            </option>
+
+                            <option value="Silk">Silk</option>
+
+                            <option value="Designer">Designer</option>
+
+                            <option value="Cotton">Cotton</option>
+
+                            <option value="Wedding">Wedding</option>
+
+                        </select>
+
+                        <select id="manage-status"
+                                aria-label="Filter by status">
+
+                            <option value="all">All Status</option>
+
+                            <option value="available">Available</option>
+
+                            <option value="soldout">Sold Out</option>
+
+                            <option value="draft">Draft</option>
+
+                            <option value="archived">Archived</option>
+
+                        </select>
+
+                    </div>
+
+                    <p id="manage-count"></p>
+
+                    <div id="manage-product-grid"
+                         class="admin-product-grid">
+
+                        <p>Loading sarees...</p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =========================
+                 COLOUR VARIANTS
+            ========================== -->
+
+            <section class="admin-page"
+                     id="colour-variants"
+                     hidden>
+
+                <div class="content-card">
+
+                    <h2>Add Colour Variant</h2>
+
+                    <p>
+                        Add another colour to an existing saree design.
+                    </p>
+
+                    <form id="variant-form">
+
+                        <div class="form-group">
+
+                            <label for="variant-model">
+                                Select Saree Model *
+                            </label>
+
+                            <select id="variant-model"
+                                    required>
+
+                                <option value="">
+                                    Select Existing Model
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+
+                                <label for="variant-colour">
+                                    Colour *
+                                </label>
+
+                                <input type="text"
+                                       id="variant-colour"
+                                       maxlength="80"
+                                       required>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="variant-price">
+                                    Price (₹) *
+                                </label>
+
+                                <input type="number"
+                                       id="variant-price"
+                                       min="0.01"
+                                       max="99999999.99"
+                                       step="0.01"
+                                       required>
+
+                            </div>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="variant-image">
+                                Colour Photograph
+                            </label>
+
+                            <label class="upload-area"
+                                   for="variant-image">
+
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+
+                                <h3>Upload Colour Photo</h3>
+
+                                <p>JPG, PNG or WebP — Maximum 5 MB</p>
+
+                                <input type="file"
+                                       id="variant-image"
+                                       accept="image/jpeg,image/png,image/webp">
+
+                            </label>
+
+                            <img id="variant-preview"
+                                 class="image-preview"
+                                 alt="Colour variant preview"
+                                 hidden>
+
+                        </div>
+
+                        <div class="info-note">
+
+                            Every colour receives a separate,
+                            permanent Saree ID.
+
+                        </div>
+
+                        <button type="submit"
+                                class="primary-btn"
+                                id="save-variant-btn">
+
+                            <i class="fa-solid fa-plus"></i>
+
+                            Save Colour Variant
+
+                        </button>
+
+                    </form>
+
+                    <div id="existing-variants"></div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =========================
+                 FIND SAREE BY ID
+            ========================== -->
+
+            <section class="admin-page"
+                     id="find-saree"
+                     hidden>
+
+                <div class="content-card">
+
+                    <h2>Find Saree by ID</h2>
+
+                    <p>
+                        Enter the Saree ID received through WhatsApp.
+                    </p>
+
+                    <form id="find-saree-form"
+                          class="find-form">
+
+                        <input type="search"
+                               id="find-saree-input"
+                               aria-label="Permanent Saree ID"
+                               placeholder="Example: SL-001-01"
+                               required>
+
+                        <button type="submit"
+                                class="primary-btn">
+
+                            <i class="fa-solid fa-magnifying-glass"></i>
+
+                            Find Saree
+
+                        </button>
+
+                    </form>
+
+                    <div id="find-result"></div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- =========================
+         EDIT SAREE MODAL
+    ========================== -->
+
+    <dialog id="edit-modal">
+
+        <div class="modal-header">
+
+            <h2>Edit Saree</h2>
+
+            <button type="button"
+                    id="close-edit-modal"
+                    aria-label="Close edit form">
+
+                <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+        </div>
+
+        <form id="edit-saree-form">
+
+            <input type="hidden" id="edit-variant-id">
+
+            <input type="hidden" id="edit-model-id">
+
+            <div class="form-group">
+
+                <label for="edit-saree-code">
+                    Permanent Saree ID
+                </label>
+
+                <input type="text"
+                       id="edit-saree-code"
+                       readonly>
+
+            </div>
+
+            <div class="info-note">
+
+                Changes to name, category, description, tag and
+                publishing status affect the entire saree model.
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="edit-name">Saree Name</label>
+
+                <input type="text"
+                       id="edit-name"
+                       maxlength="150"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="edit-category">Category</label>
+
+                <select id="edit-category" required>
+
+                    <option value="Silk">Silk</option>
+
+                    <option value="Designer">Designer</option>
+
+                    <option value="Cotton">Cotton</option>
+
+                    <option value="Wedding">Wedding</option>
+
+                </select>
+
+            </div>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="edit-price">Price (₹)</label>
+
+                    <input type="number"
+                           id="edit-price"
+                           min="0.01"
+                           max="99999999.99"
+                           step="0.01"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="edit-colour">Colour</label>
+
+                    <input type="text"
+                           id="edit-colour"
+                           maxlength="80"
+                           required>
+
+                </div>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="edit-tag">Product Tag</label>
+
+                <input type="text"
+                       id="edit-tag"
+                       maxlength="80">
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="edit-description">
+                    Description
+                </label>
+
+                <textarea id="edit-description"
+                          rows="4"
+                          maxlength="2000"></textarea>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="edit-availability">
+                    Availability
+                </label>
+
+                <select id="edit-availability">
+
+                    <option value="true">Available</option>
+
+                    <option value="false">Sold Out</option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="edit-image">
+                    Replace Photograph
+                </label>
+
+                <input type="file"
+                       id="edit-image"
+                       accept="image/jpeg,image/png,image/webp">
+
+                <img id="edit-image-preview"
+                     class="image-preview"
+                     alt="Saree photo preview"
+                     hidden>
+
+            </div>
+
+            <div class="publish-option">
+
+                <input type="checkbox"
+                       id="edit-published">
+
+                <label for="edit-published">
+                    Published on website
+                </label>
+
+            </div>
+
+            <button type="submit"
+                    class="primary-btn"
+                    id="update-saree-btn">
+
+                <i class="fa-solid fa-floppy-disk"></i>
+
+                Save Changes
+
+            </button>
+
+        </form>
+
+    </dialog>
+
+
+    <!-- =========================
+         NOTIFICATION
+    ========================== -->
+
+    <div id="admin-toast"
+         role="status"
+         aria-live="polite"></div>
+
+
+    <!-- =========================
+         JAVASCRIPT CONNECTION
+    ========================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="supabase-config.js"></script>
+
+    <script src="admin.js"></script>
+
+</body>
+
+</html>

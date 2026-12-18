@@ -88,6 +88,14 @@
 
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+          <!-- Font Loading Optimization -->
+
+<link rel="preconnect"
+      href="https://fonts.googleapis.com">
+
+<link rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin>
 
 </head>
 
@@ -200,8 +208,10 @@
         <div class="hero-image">
 
             <img
-                src="images/hero.jpg"
-                alt="Traditional luxury silk saree">
+    src="images/hero.jpg"
+    alt="Traditional luxury silk saree"
+    fetchpriority="high"
+    loading="eager">
 
             <div class="hero-overlay"></div>
 
@@ -402,8 +412,10 @@
             <div class="editorial-small-image">
 
                 <img
-                    src="images/saree2.jpg"
-                    alt="Traditional saree collection">
+    src="images/saree2.jpg"
+    alt="Sailaja traditional saree"
+    loading="lazy"
+    decoding="async">
 
             </div>
 
@@ -1046,7 +1058,13 @@
          MAIN JAVASCRIPT
     ============================== -->
 
-    <script src="script.js"></script>
+    <!-- Supabase Cloud Database -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="supabase-config.js"></script>
+
+<!-- Customer Website -->
+<script src="script.js"></script>
 
 
 </body>

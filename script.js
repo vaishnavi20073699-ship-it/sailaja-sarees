@@ -1,225 +1,646 @@
+// =========================================
+// SAILAJA SAREE COLLECTION
+// PART 1 - CLOUD DATABASE AND PRODUCT DATA
+// =========================================
 // ==============================
-// WHATSAPP NUMBER
+// START FROM TOP AFTER REFRESH
+// ==============================
+
+(function () {
+
+    const navigation =
+
+        performance.getEntriesByType("navigation")[0];
+
+
+    const sharedSaree =
+
+        new URLSearchParams(window.location.search)
+            .has("saree");
+
+
+    if (
+
+        navigation?.type !== "reload" ||
+
+        sharedSaree
+
+    ) return;
+
+
+    history.scrollRestoration = "manual";
+
+
+    // Remove previous section from URL
+
+    if (window.location.hash) {
+
+        history.replaceState(
+
+            history.state,
+
+            "",
+
+            window.location.pathname +
+
+            window.location.search
+
+        );
+
+    }
+
+
+    function goToTop() {
+
+        window.scrollTo({
+
+            top: 0,
+
+            left: 0,
+
+            behavior: "instant"
+
+        });
+
+    }
+
+
+    goToTop();
+
+
+    window.addEventListener("pageshow", () => {
+
+        requestAnimationFrame(() => {
+
+            goToTop();
+
+            history.scrollRestoration = "auto";
+
+        });
+
+    }, { once: true });
+
+})();
+
+
+// ==============================
+// SHOP WHATSAPP NUMBER
 // ==============================
 
 const WHATSAPP_NUMBER = "919121213984";
 
 
 // ==============================
-// PRODUCT DATA
+// CLOUD PRODUCT STORAGE
 // ==============================
 
-const sareeModels = [
+const products = [];
 
-    {
-        id: 1,
-        name: "Royal Kanjivaram Silk",
-        category: "Silk",
-        price: 2499,
-        image: "images/saree1.jpg",
-        tag: "BESTSELLER",
-        colour: "Original",
-        description: "A beautiful traditional silk saree with an elegant golden border."
-    },
+const sareeModels = [];
 
-    {
-        id: 2,
-        name: "Banarasi Royal Elegance",
-        category: "Silk",
-        price: 3299,
-        image: "images/saree2.jpg",
-        tag: "PREMIUM",
-        colour: "Original",
-        description: "A luxurious Banarasi-style saree for festivals and special occasions."
-    },
+const modelMap = new Map();
 
-    {
-        id: 3,
-        name: "Elegant Designer Saree",
-        category: "Designer",
-        price: 1899,
-        image: "images/saree3.jpg",
-        tag: "NEW ARRIVAL",
-        colour: "Original",
-        description: "A graceful designer saree with a modern and sophisticated look."
-    },
+const productMap = new Map();
 
-    {
-        id: 4,
-        name: "Traditional Cotton Saree",
-        category: "Cotton",
-        price: 999,
-        image: "images/saree4.jpg",
-        tag: "EVERYDAY EDIT",
-        colour: "Original",
-        description: "A comfortable and elegant cotton saree for everyday wear."
-    },
+const productCodeMap = new Map();
 
-    {
-        id: 5,
-        name: "Royal Bridal Pattu",
-        category: "Wedding",
-        price: 4999,
-        image: "images/saree5.jpg",
-        tag: "BRIDAL EDIT",
-        colour: "Original",
-        description: "A royal wedding saree designed for unforgettable celebrations."
-    },
+const variantMap = new Map();
 
-    {
-        id: 6,
-        name: "Luxury Organza Saree",
-        category: "Designer",
-        price: 2199,
-        image: "images/saree6.jpg",
-        tag: "TRENDING",
-        colour: "Original",
-        description: "A lightweight organza-style saree with a graceful contemporary finish."
+const productSearchMap = new Map();
+
+const selectedVariants = new Map();
+
+
+// ==============================
+// DATABASE CONNECTION STATUS
+// ==============================
+
+let catalogueReady = false;
+
+let catalogueError = false;
+
+let catalogueLoadPromise = null;
+
+let publicCatalogueClient = null;
+
+
+// ==============================
+// SUPABASE CONNECTION
+// ==============================
+
+function getCatalogueClient() {
+
+    if (!publicCatalogueClient) {
+
+        publicCatalogueClient =
+
+            window.supabase.createClient(
+
+                SUPABASE_URL,
+
+                SUPABASE_KEY,
+
+                {
+
+                    auth: {
+
+                        persistSession: false,
+
+                        autoRefreshToken: false,
+
+                        detectSessionInUrl: false,
+
+                        storageKey: "sailaja-public-catalogue"
+
+                    }
+
+                }
+
+            );
+
     }
 
-];
+    return publicCatalogueClient;
+
+}
 
 
 // ==============================
-// ADDITIONAL COLOUR VARIANTS
-// ==============================
-
-const extraVariants = [
-
-    // Add new colours here later.
-
-];
-
-
-// ==============================
-// RETIRED IDENTIFICATION NUMBERS
-// ==============================
-
-// Keep permanently deleted product IDs here.
-// Never assign these numbers to new sarees.
-
-const retiredProductIds = [];
-
-const retiredSareeCodes = [];
-
-
-// ==============================
-// GENERATE PERMANENT SAREE ID
+// PERMANENT SAREE ID
 // ==============================
 
 function generateSareeCode(modelId, variantNo) {
 
     return "SL-" +
+
         String(modelId).padStart(3, "0") +
+
         "-" +
+
         String(variantNo).padStart(2, "0");
 
 }
 
 
 // ==============================
-// CREATE PRODUCT LIST
+// MODEL IDENTIFICATION
 // ==============================
 
-const products = sareeModels.map(model => ({
+function getModelCode(modelId) {
 
-    ...model,
+    return "SL-" +
 
-    modelId: model.id,
+        String(modelId).padStart(3, "0");
 
-    variantNo: 1,
-
-    sareeCode: generateSareeCode(
-        model.id,
-        1
-    )
-
-}));
+}
 
 
 // ==============================
-// CREATE ADDITIONAL VARIANTS
+// SAFE HTML TEXT
 // ==============================
 
-extraVariants.forEach(variant => {
+function escapeHTML(value) {
 
-    const model = sareeModels.find(
-        item => item.id === variant.modelId
-    );
+    return String(value ?? "")
 
-    if (!model) {
+        .replace(/&/g, "&amp;")
 
-        throw new Error(
-            "Invalid saree model: " +
-            variant.modelId
+        .replace(/</g, "&lt;")
+
+        .replace(/>/g, "&gt;")
+
+        .replace(/"/g, "&quot;")
+
+        .replace(/'/g, "&#39;");
+
+}
+
+
+// ==============================
+// SAFE IMAGE URL
+// ==============================
+
+function safeImageURL(value) {
+
+    if (!value) return "";
+
+    try {
+
+        const url = new URL(
+
+            value,
+
+            window.location.href
+
+        );
+
+        if (
+
+            url.protocol === "https:" ||
+
+            (
+
+                url.protocol === "http:" &&
+
+                url.origin === window.location.origin
+
+            )
+
+        ) {
+
+            return url.href;
+
+        }
+
+    } catch (error) {
+
+        console.warn(
+
+            "Invalid product image URL"
+
         );
 
     }
 
-    products.push({
+    return "";
 
-        ...model,
-
-        ...variant,
-
-        sareeCode: generateSareeCode(
-            variant.modelId,
-            variant.variantNo
-        )
-
-    });
-
-});
+}
 
 
 // ==============================
-// VALIDATE UNIQUE PRODUCT IDS
+// REBUILD PRODUCT DATABASE MAPS
 // ==============================
 
-function validateProductIds() {
+function rebuildProductMaps() {
 
-    const usedIds = new Set(
-        retiredProductIds
-    );
+    modelMap.clear();
 
-    const usedCodes = new Set(
-        retiredSareeCodes
-    );
+    productMap.clear();
+
+    productCodeMap.clear();
+
+    variantMap.clear();
+
+    productSearchMap.clear();
+
+    sareeModels.length = 0;
+
 
     products.forEach(product => {
 
-        if (
-            !Number.isSafeInteger(product.id) ||
-            product.id < 1 ||
-            !Number.isSafeInteger(product.modelId) ||
-            product.modelId < 1 ||
-            !Number.isSafeInteger(product.variantNo) ||
-            product.variantNo < 1
-        ) {
+        productMap.set(
 
-            throw new Error(
-                "Invalid product ID"
+            product.id,
+
+            product
+
+        );
+
+
+        productCodeMap.set(
+
+            product.sareeCode.toLowerCase(),
+
+            product
+
+        );
+
+
+        if (!modelMap.has(product.modelId)) {
+
+            const model = {
+
+                id: product.modelId,
+
+                name: product.name,
+
+                category: product.category,
+
+                description: product.description,
+
+                tag: product.tag
+
+            };
+
+
+            modelMap.set(
+
+                model.id,
+
+                model
+
+            );
+
+
+            sareeModels.push(model);
+
+
+            variantMap.set(
+
+                model.id,
+
+                []
+
             );
 
         }
+
+
+        variantMap.get(product.modelId)
+
+            .push(product);
+
+
+        productSearchMap.set(
+
+            product.id,
+
+            [
+
+                product.name,
+
+                product.category,
+
+                product.description,
+
+                product.colour,
+
+                product.sareeCode,
+
+                getModelCode(product.modelId)
+
+            ].map(value =>
+
+                String(value || "").toLowerCase()
+
+            )
+
+        );
+
+    });
+
+
+    selectedVariants.forEach((id, modelId) => {
+
+        const product = productMap.get(id);
+
+
+        if (
+
+            !product ||
+
+            product.modelId !== modelId
+
+        ) {
+
+            selectedVariants.delete(modelId);
+
+        }
+
+    });
+
+}
+
+
+// ==============================
+// FETCH PRODUCTS FROM SUPABASE
+// ==============================
+
+async function fetchCloudProducts() {
+
+    const client = getCatalogueClient();
+
+    const rows = [];
+
+    const pageSize = 200;
+
+    let offset = 0;
+
+
+    while (true) {
+
+        const { data, error } = await client
+
+            .from("saree_variants")
+
+            .select(`
+
+                id,
+
+                model_id,
+
+                variant_no,
+
+                saree_code,
+
+                colour,
+
+                price,
+
+                image_url,
+
+                is_available,
+
+                saree_models!inner (
+
+                    id,
+
+                    name,
+
+                    category,
+
+                    description,
+
+                    tag
+
+                )
+
+            `)
+
+            .eq("is_archived", false)
+
+            .eq("saree_models.is_archived", false)
+
+            .eq("saree_models.is_published", true)
+
+            .order("id", {
+
+                ascending: true
+
+            })
+
+            .range(
+
+                offset,
+
+                offset + pageSize - 1
+
+            );
+
+
+        if (error) throw error;
+
+
+        rows.push(...data);
+
+
+        if (data.length < pageSize) {
+
+            break;
+
+        }
+
+
+        offset += pageSize;
+
+    }
+
+
+    return rows;
+
+}
+
+
+// ==============================
+// CONVERT CLOUD PRODUCT DATA
+// ==============================
+
+function normalizeCloudProduct(row) {
+
+    const model = row.saree_models;
+
+
+    const id = Number(row.id);
+
+    const modelId = Number(row.model_id);
+
+    const variantNo = Number(row.variant_no);
+
+    const price = Number(row.price);
+
+
+    if (
+
+        !model ||
+
+        !Number.isSafeInteger(id) ||
+
+        id < 1 ||
+
+        !Number.isSafeInteger(modelId) ||
+
+        modelId < 1 ||
+
+        !Number.isSafeInteger(variantNo) ||
+
+        variantNo < 1 ||
+
+        row.price == null ||
+
+        !Number.isFinite(price) ||
+
+        price < 0
+
+    ) {
+
+        throw new Error(
+
+            "Invalid saree product data"
+
+        );
+
+    }
+
+
+    const expectedCode = generateSareeCode(
+
+        modelId,
+
+        variantNo
+
+    );
+
+
+    if (row.saree_code !== expectedCode) {
+
+        throw new Error(
+
+            "Invalid permanent saree ID"
+
+        );
+
+    }
+
+
+    return {
+
+        id: id,
+
+        modelId: modelId,
+
+        variantNo: variantNo,
+
+        sareeCode: row.saree_code,
+
+        name: String(model.name || ""),
+
+        category: String(model.category || ""),
+
+        description: String(model.description || ""),
+
+        tag: String(model.tag || ""),
+
+        colour: String(row.colour || "Original"),
+
+        price: price,
+
+        image: safeImageURL(row.image_url),
+
+        available: row.is_available === true
+
+    };
+
+}
+
+
+// ==============================
+// VALIDATE PRODUCT IDENTIFICATION
+// ==============================
+
+function validateCloudProducts(items) {
+
+    const usedIds = new Set();
+
+    const usedCodes = new Set();
+
+
+    items.forEach(product => {
 
         if (usedIds.has(product.id)) {
 
             throw new Error(
-                "Duplicate or retired Product ID: " +
+
+                "Duplicate product ID: " +
+
                 product.id
+
             );
 
         }
+
 
         if (usedCodes.has(product.sareeCode)) {
 
             throw new Error(
-                "Duplicate or retired Saree ID: " +
+
+                "Duplicate saree code: " +
+
                 product.sareeCode
+
             );
 
         }
+
 
         usedIds.add(product.id);
 
@@ -229,83 +650,211 @@ function validateProductIds() {
 
 }
 
-validateProductIds();
+
+// ==============================
+// LOAD CLOUD CATALOGUE
+// ==============================
+
+async function loadCatalogue() {
+
+    if (catalogueLoadPromise) {
+
+        return catalogueLoadPromise;
+
+    }
+
+
+    catalogueLoadPromise = (async () => {
+
+        try {
+
+            const rows = await fetchCloudProducts();
+
+
+            const newProducts = rows.map(
+
+                normalizeCloudProduct
+
+            );
+
+
+            validateCloudProducts(newProducts);
+
+
+            const changed =
+
+                JSON.stringify(products) !==
+
+                JSON.stringify(newProducts);
+
+
+            products.length = 0;
+
+
+            newProducts.forEach(product => {
+
+                products.push(product);
+
+            });
+
+
+            rebuildProductMaps();
+
+
+            catalogueReady = true;
+
+            catalogueError = false;
+
+
+            console.log(
+
+                "Sailaja catalogue connected:",
+
+                products.length,
+
+                "sarees"
+
+            );
+
+
+            return {
+
+                success: true,
+
+                changed: changed
+
+            };
+
+        } catch (error) {
+
+            catalogueError = true;
+
+
+            console.error(
+
+                "Supabase catalogue error:",
+
+                error
+
+            );
+
+
+            return {
+
+                success: false,
+
+                changed: false
+
+            };
+
+        }
+
+    })();
+
+
+    try {
+
+        return await catalogueLoadPromise;
+
+    } finally {
+
+        catalogueLoadPromise = null;
+
+    }
+
+}
 
 
 // ==============================
-// FIND PRODUCT
+// FIND PRODUCT BY ID
 // ==============================
 
 function getProduct(id) {
 
-    return products.find(
-        product => product.id === Number(id)
+    return productMap.get(
+
+        Number(id)
+
     );
 
 }
 
 
 // ==============================
-// GET SAREE CODE
+// GET PERMANENT SAREE CODE
 // ==============================
 
 function sareeCode(id) {
 
-    const product = getProduct(id);
-
-    return product
-        ? product.sareeCode
-        : "";
+    return getProduct(id)?.sareeCode || "";
 
 }
 
 
 // ==============================
-// GET MODEL CODE
-// ==============================
-
-function getModelCode(modelId) {
-
-    return "SL-" +
-        String(modelId).padStart(3, "0");
-
-}
-
-
-// ==============================
-// GET COLOURS OF SAME MODEL
+// GET MODEL COLOUR VARIANTS
 // ==============================
 
 function getProductVariants(modelId) {
 
-    return products.filter(
-        product => product.modelId === modelId
-    );
+    return variantMap.get(
+
+        Number(modelId)
+
+    ) || [];
 
 }
 
 
 // ==============================
-// SELECTED COLOURS
+// SELECT COLOUR
 // ==============================
-
-const selectedVariants = new Map();
 
 function selectVariant(modelId, productId) {
 
     const product = getProduct(productId);
 
+
     if (
+
         !product ||
-        product.modelId !== modelId
+
+        product.modelId !== Number(modelId)
+
     ) return;
 
+
     selectedVariants.set(
-        modelId,
-        productId
+
+        product.modelId,
+
+        product.id
+
     );
 
+
     displayProducts();
+
+}
+
+
+// ==============================
+// PRODUCT AVAILABILITY
+// ==============================
+
+function isProductOrderable(product) {
+
+    return Boolean(
+
+        catalogueReady &&
+
+        !catalogueError &&
+
+        product &&
+
+        product.available === true
+
+    );
 
 }
 
@@ -319,7 +868,9 @@ function readStorage(key, fallback) {
     try {
 
         return JSON.parse(
+
             localStorage.getItem(key)
+
         ) ?? fallback;
 
     } catch {
@@ -336,15 +887,21 @@ function saveStorage(key, value) {
     try {
 
         localStorage.setItem(
+
             key,
+
             JSON.stringify(value)
+
         );
 
     } catch (error) {
 
         console.warn(
-            "Storage unavailable",
+
+            "Local storage unavailable",
+
             error
+
         );
 
     }
@@ -353,13 +910,17 @@ function saveStorage(key, value) {
 
 
 // ==============================
-// SHOPPING BAG STORAGE
+// SHOPPING BAG
 // ==============================
 
 let cart = readStorage(
+
     "sailajaCart",
+
     []
+
 );
+
 
 if (!Array.isArray(cart)) {
 
@@ -367,11 +928,21 @@ if (!Array.isArray(cart)) {
 
 }
 
+
 cart = cart.filter(item =>
 
     item &&
-    getProduct(item.id) &&
+
+    Number.isSafeInteger(
+
+        Number(item.id)
+
+    ) &&
+
+    Number(item.id) > 0 &&
+
     Number.isInteger(item.quantity) &&
+
     item.quantity > 0
 
 ).map(item => ({
@@ -388,9 +959,13 @@ cart = cart.filter(item =>
 // ==============================
 
 let wishlist = readStorage(
+
     "sailajaWishlist",
+
     []
+
 );
+
 
 if (!Array.isArray(wishlist)) {
 
@@ -398,10 +973,15 @@ if (!Array.isArray(wishlist)) {
 
 }
 
+
 wishlist = [...new Set(
 
     wishlist.map(Number).filter(id =>
-        getProduct(id)
+
+        Number.isSafeInteger(id) &&
+
+        id > 0
+
     )
 
 )];
@@ -423,51 +1003,81 @@ let wishlistOnly = false;
 
 let toastTimer;
 
+let searchTimer;
+
 let backButton = null;
+
+
+// ==============================
+// PRODUCT MODAL VARIABLES
+// ==============================
+
+let activeProductId = null;
+
+let modalQuantity = 1;
 
 
 // ==============================
 // CURRENCY FORMAT
 // ==============================
 
+const numberFormatter =
+
+    new Intl.NumberFormat("en-IN");
+
+
+
 const money = amount =>
 
-    "₹" + Number(amount).toLocaleString("en-IN");
+    "₹" +
+
+    numberFormatter.format(
+
+        Number(amount)
+
+    );
 
 
 // ==============================
-// MOTION SETTINGS
+// ANIMATION SETTINGS
 // ==============================
 
 const reducedMotion = window.matchMedia(
+
     "(prefers-reduced-motion: reduce)"
+
 ).matches;
 
+
 const desktopMotion = window.matchMedia(
+
     "(hover: hover) and (pointer: fine)"
+
 );
 
 
 // ==============================
-// ADVANCED FILTER CONTROLS
+// END OF PART 1
+// ==============================
+// =========================================
+// PART 2 - COLLECTIONS AND WISHLIST
+// =========================================
+
+
+// ==============================
+// COLLECTION FILTER CONTROLS
 // ==============================
 
 function createCollectionControls() {
 
-    const grid = document.getElementById(
-        "product-grid"
-    );
+    const grid = document.getElementById("product-grid");
 
     if (!grid) return;
 
-    if (document.getElementById(
-        "advanced-controls"
-    )) return;
+    if (document.getElementById("advanced-controls")) return;
 
 
-    const controls = document.createElement(
-        "div"
-    );
+    const controls = document.createElement("div");
 
     controls.id = "advanced-controls";
 
@@ -478,84 +1088,71 @@ function createCollectionControls() {
 
         <div class="advanced-filters">
 
-
-            <select
-                id="price-filter"
-                aria-label="Filter by price">
+            <select id="price-filter"
+                    aria-label="Filter by price">
 
                 <option value="all">
-
                     All Prices
-
                 </option>
 
                 <option value="under1500">
-
                     Under ₹1,500
-
                 </option>
 
                 <option value="1500to3000">
-
                     ₹1,500 - ₹3,000
-
                 </option>
 
                 <option value="above3000">
-
                     Above ₹3,000
-
                 </option>
 
             </select>
 
 
-            <select
-                id="sort-filter"
-                aria-label="Sort products">
+            <select id="sort-filter"
+                    aria-label="Sort products">
 
                 <option value="default">
-
                     Featured
-
                 </option>
 
                 <option value="low">
-
                     Price: Low to High
-
                 </option>
 
                 <option value="high">
-
                     Price: High to Low
-
                 </option>
 
                 <option value="name">
-
                     Name: A to Z
-
                 </option>
 
             </select>
 
 
             <button
+
+                type="button"
+
                 id="reset-filters"
+
                 class="collection-reset">
 
                 Reset Filters
 
             </button>
 
-
         </div>
 
 
         <p
+
             id="collection-count"
+
             class="collection-count"
+
             aria-live="polite">
 
         </p>
@@ -567,6 +1164,7 @@ function createCollectionControls() {
 
 
     document.getElementById("price-filter")
+
         .addEventListener("change", event => {
 
             selectedPrice = event.target.value;
@@ -577,6 +1175,7 @@ function createCollectionControls() {
 
 
     document.getElementById("sort-filter")
+
         .addEventListener("change", event => {
 
             selectedSort = event.target.value;
@@ -587,19 +1186,24 @@ function createCollectionControls() {
 
 
     document.getElementById("reset-filters")
-        .addEventListener(
-            "click",
-            resetFilters
-        );
+
+        .addEventListener("click", () => {
+
+            resetFilters();
+
+        });
 
 }
 
 
 // ==============================
-// RESET FILTERS
+// RESET ALL FILTERS
 // ==============================
 
-function resetFilters() {
+function resetFilters(render = true) {
+
+    clearTimeout(searchTimer);
+
 
     selectedCategory = "All";
 
@@ -612,17 +1216,11 @@ function resetFilters() {
     wishlistOnly = false;
 
 
-    const search = document.getElementById(
-        "search"
-    );
+    const search = document.getElementById("search");
 
-    const price = document.getElementById(
-        "price-filter"
-    );
+    const price = document.getElementById("price-filter");
 
-    const sort = document.getElementById(
-        "sort-filter"
-    );
+    const sort = document.getElementById("sort-filter");
 
 
     if (search) search.value = "";
@@ -633,6 +1231,7 @@ function resetFilters() {
 
 
     document.querySelectorAll(".filter")
+
         .forEach(button => {
 
             button.classList.toggle(
@@ -646,67 +1245,9 @@ function resetFilters() {
         });
 
 
-    displayProducts();
+    if (render !== false) {
 
-}
-
-
-// ==============================
-// INITIALIZE CATEGORY AND SEARCH
-// ==============================
-
-function initializeFilters() {
-
-    document.querySelectorAll(".filter")
-        .forEach(button => {
-
-            button.addEventListener("click", () => {
-
-                document.querySelectorAll(".filter")
-                    .forEach(btn => {
-
-                        btn.classList.remove(
-                            "active"
-                        );
-
-                    });
-
-
-                button.classList.add("active");
-
-                selectedCategory =
-                    button.dataset.category;
-
-                displayProducts();
-
-            });
-
-        });
-
-
-    const search = document.getElementById(
-        "search"
-    );
-
-
-    if (search) {
-
-        search.placeholder =
-            "Search saree name or ID...";
-
-
-        search.addEventListener(
-            "input",
-            event => {
-
-                searchText = event.target.value
-                    .toLowerCase()
-                    .trim();
-
-                displayProducts();
-
-            }
-        );
+        displayProducts();
 
     }
 
@@ -714,14 +1255,103 @@ function initializeFilters() {
 
 
 // ==============================
-// NAVBAR WISHLIST COUNT
+// INITIALIZE SEARCH AND CATEGORY
+// ==============================
+
+function initializeFilters() {
+
+    const buttons = document.querySelectorAll(
+
+        ".filter"
+
+    );
+
+
+    buttons.forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            clearTimeout(searchTimer);
+
+
+            buttons.forEach(btn => {
+
+                btn.classList.toggle(
+
+                    "active",
+
+                    btn === button
+
+                );
+
+            });
+
+
+            selectedCategory =
+
+                button.dataset.category;
+
+
+            displayProducts();
+
+        });
+
+    });
+
+
+    const search = document.getElementById(
+
+        "search"
+
+    );
+
+
+    if (search) {
+
+        search.placeholder =
+
+            "Search saree name or ID...";
+
+
+        search.addEventListener("input", event => {
+
+            searchText = event.target.value
+
+                .toLowerCase()
+
+                .trim();
+
+
+            clearTimeout(searchTimer);
+
+
+            searchTimer = setTimeout(
+
+                displayProducts,
+
+                150
+
+            );
+
+        });
+
+    }
+
+}
+
+
+// ==============================
+// WISHLIST COUNT
 // ==============================
 
 function updateWishlistCount() {
 
     const count = document.getElementById(
+
         "wishlist-count"
+
     );
+
 
     if (count) {
 
@@ -733,24 +1363,32 @@ function updateWishlistCount() {
 
 
 // ==============================
-// OPEN OR CLOSE WISHLIST
+// OPEN AND CLOSE WISHLIST
 // ==============================
 
 function openWishlist() {
 
     const wasOpen = wishlistOnly;
 
-    resetFilters();
+
+    resetFilters(false);
+
 
     wishlistOnly = !wasOpen;
+
 
     displayProducts();
 
 
     document.getElementById("collections")
+
         ?.scrollIntoView({
 
-            behavior: "smooth"
+            behavior: reducedMotion
+
+                ? "auto"
+
+                : "smooth"
 
         });
 
@@ -764,52 +1402,71 @@ function openWishlist() {
 function initializeWishlistNavigation() {
 
     const controls = document.querySelector(
+
         ".collection-controls"
+
     );
+
 
     if (!controls) return;
 
 
-    backButton = document.createElement(
-        "button"
-    );
+    backButton = document.getElementById(
 
-    backButton.id = "back-to-collection";
+        "back-to-collection"
 
-    backButton.type = "button";
-
-    backButton.style.display = "none";
-
-
-    backButton.innerHTML = `
-
-        <i class="fa-solid fa-arrow-left"></i>
-
-        Back to Collection
-
-    `;
-
-
-    backButton.addEventListener(
-        "click",
-        () => {
-
-            resetFilters();
-
-            document.getElementById("collections")
-                ?.scrollIntoView({
-
-                    behavior: "smooth"
-
-                });
-
-        }
     );
 
 
-    controls.before(backButton);
+    if (!backButton) {
 
-    updateWishlistCount();
+        backButton = document.createElement(
+
+            "button"
+
+        );
+
+
+        backButton.id = "back-to-collection";
+
+        backButton.type = "button";
+
+
+        backButton.innerHTML = `
+
+            <i class="fa-solid fa-arrow-left"></i>
+
+            Back to Collection
+
+        `;
+
+
+        controls.before(backButton);
+
+    }
+
+
+    backButton.onclick = () => {
+
+        resetFilters();
+
+
+        document.getElementById("collections")
+
+            ?.scrollIntoView({
+
+                behavior: reducedMotion
+
+                    ? "auto"
+
+                    : "smooth"
+
+            });
+
+    };
+
+
+    updateWishlistNavigation();
 
 }
 
@@ -825,16 +1482,17 @@ function updateWishlistNavigation() {
 
     if (backButton) {
 
-        backButton.style.display =
+        backButton.style.display = wishlistOnly
 
-            wishlistOnly
-                ? "inline-flex"
-                : "none";
+            ? "inline-flex"
+
+            : "none";
 
     }
 
 
     document.querySelector(".nav-wishlist")
+
         ?.classList.toggle(
 
             "active",
@@ -847,91 +1505,230 @@ function updateWishlistNavigation() {
 
 
 // ==============================
-// ADD OR REMOVE WISHLIST PRODUCT
+// ADD OR REMOVE WISHLIST
 // ==============================
 
 function toggleWishlist(id) {
 
-    const product = getProduct(id);
-
-    if (!product) return;
+    id = Number(id);
 
 
-    if (wishlist.includes(product.id)) {
+    if (wishlist.includes(id)) {
 
         wishlist = wishlist.filter(
 
-            item => item !== product.id
+            item => item !== id
 
         );
 
+
         showToast(
+
             "Removed from your wishlist"
+
         );
 
     } else {
 
-        wishlist.push(product.id);
+        const product = getProduct(id);
+
+
+        if (!product) return;
+
+
+        wishlist.push(id);
+
 
         showToast(
+
             "Added to your wishlist!"
+
         );
 
     }
 
 
     saveStorage(
+
         "sailajaWishlist",
+
         wishlist
+
     );
 
 
-    updateWishlistCount();
+    clearTimeout(searchTimer);
+
 
     displayProducts();
+
+
+    // Refresh wishlist button inside product details
+
+    const modalHeart = document.querySelector(
+
+        "#product-modal .wishlist-heart"
+
+    );
+
+
+    if (
+
+        modalHeart &&
+
+        activeProductId === id
+
+    ) {
+
+        const saved = wishlist.includes(id);
+
+
+        modalHeart.classList.toggle(
+
+            "saved",
+
+            saved
+
+        );
+
+
+        modalHeart.textContent =
+
+            saved ? "♥" : "♡";
+
+
+        modalHeart.setAttribute(
+
+            "aria-pressed",
+
+            String(saved)
+
+        );
+
+    }
 
 }
 
 
 // ==============================
-// END OF PART 1
+// PRODUCT PHOTOS
 // ==============================
+
+function productImageMarkup(product) {
+
+    // Products without photos
+
+    if (!product.image) {
+
+        return `
+
+            <div
+
+                class="product-photo-placeholder"
+
+                role="img"
+
+                aria-label="Saree photo coming soon"
+
+                style="display:flex;
+                       align-items:center;
+                       justify-content:center;
+                       min-height:240px;
+                       background:#f5efe7;
+                       color:#927444;">
+
+                Photo Coming Soon
+
+            </div>
+
+        `;
+
+    }
+
+
+    return `
+
+        <img
+
+            src="${escapeHTML(product.image)}"
+
+            alt="${escapeHTML(product.name)} -
+                 ${escapeHTML(product.colour)}"
+
+            loading="lazy"
+
+            decoding="async"
+
+            onclick="openProduct(${product.id})">
+
+    `;
+
+}
+
+
 // ==============================
-// COLOUR SELECTION BUTTONS
+// COLOUR SELECTION
 // ==============================
 
 function colourOptions(product, variants, modal = false) {
 
     if (variants.length <= 1) return "";
 
+
     return `
 
         <div class="variant-options">
 
-            <span>Choose Colour:</span>
+            <span>
+
+                Choose Colour:
+
+            </span>
+
 
             ${variants.map(variant => `
 
                 <button
+
                     type="button"
 
                     class="variant-choice ${
+
                         variant.id === product.id
+
                             ? "active"
+
                             : ""
+
                     }"
+
 
                     onclick="${
+
                         modal
+
                             ? `selectModalVariant(${variant.id})`
+
                             : `selectVariant(${variant.modelId}, ${variant.id})`
+
                     }"
 
+
                     aria-pressed="${
+
                         variant.id === product.id
+
                     }">
 
-                    ${variant.colour}
+                    ${escapeHTML(variant.colour)}
+
+                    ${variant.available
+
+                        ? ""
+
+                        : "(Sold Out)"
+
+                    }
 
                 </button>
 
@@ -945,26 +1742,113 @@ function colourOptions(product, variants, modal = false) {
 
 
 // ==============================
-// DISPLAY PRODUCTS
+// DISPLAY COLLECTION
 // ==============================
 
 function displayProducts() {
 
     const grid = document.getElementById(
+
         "product-grid"
+
     );
+
+
+    const count = document.getElementById(
+
+        "collection-count"
+
+    );
+
 
     if (!grid) return;
 
 
-    const query = searchText
-        .trim()
-        .toLowerCase();
+    updateWishlistNavigation();
 
 
-    // Filter Products
+// ==============================
+// DATABASE LOADING STATUS
+// ==============================
+
+    if (!catalogueReady) {
+
+        if (count) {
+
+            count.textContent = "";
+
+        }
+
+
+        grid.innerHTML = `
+
+            <div class="collection-empty">
+
+                <span>✦</span>
+
+                <h3>
+
+                    ${catalogueError
+
+                        ? "Unable to Load Collection"
+
+                        : "Loading Sarees..."
+
+                    }
+
+                </h3>
+
+
+                <p>
+
+                    ${catalogueError
+
+                        ? "Please check your internet connection."
+
+                        : "Please wait a moment."
+
+                    }
+
+                </p>
+
+
+                ${catalogueError
+
+                    ? `<button
+
+                           class="gold-btn"
+
+                           onclick="location.reload()">
+
+                           Try Again
+
+                       </button>`
+
+                    : ""
+
+                }
+
+            </div>
+
+        `;
+
+
+        return;
+
+    }
+
+
+// ==============================
+// SEARCH AND FILTER PRODUCTS
+// ==============================
+
+    const query = searchText.trim().toLowerCase();
+
+    const wishlistSet = new Set(wishlist);
+
 
     let filteredProducts = products.filter(product => {
+
 
         const categoryMatch =
 
@@ -973,22 +1857,13 @@ function displayProducts() {
             product.category === selectedCategory;
 
 
-        const searchMatch = [
+        const searchMatch =
 
-            product.name,
-            product.category,
-            product.description,
-            product.colour,
-            product.sareeCode,
-            getModelCode(product.modelId)
+            !query ||
 
-        ].some(value =>
+            (productSearchMap.get(product.id) || [])
 
-            String(value || "")
-                .toLowerCase()
-                .includes(query)
-
-        );
+                .some(value => value.includes(query));
 
 
         let priceMatch = true;
@@ -1023,76 +1898,93 @@ function displayProducts() {
 
             !wishlistOnly ||
 
-            wishlist.includes(product.id);
+            wishlistSet.has(product.id);
 
 
         return categoryMatch &&
+
                searchMatch &&
+
                priceMatch &&
+
                wishlistMatch;
 
     });
 
 
-    // ==============================
-    // GROUP PRODUCTS BY MODEL
-    // ==============================
+// ==============================
+// GROUP COLOURS BY MODEL
+// ==============================
 
-    const matchingVariants = [...filteredProducts];
+    const groups = new Map();
+
+
+    filteredProducts.forEach(product => {
+
+        if (!groups.has(product.modelId)) {
+
+            groups.set(
+
+                product.modelId,
+
+                []
+
+            );
+
+        }
+
+
+        groups.get(product.modelId)
+
+            .push(product);
+
+    });
 
 
     if (!wishlistOnly) {
 
-        const groups = new Map();
-
-
-        matchingVariants.forEach(product => {
-
-            if (!groups.has(product.modelId)) {
-
-                groups.set(
-                    product.modelId,
-                    []
-                );
-
-            }
-
-
-            groups.get(product.modelId)
-                .push(product);
-
-        });
-
-
         filteredProducts = [...groups.values()]
+
             .map(group => {
 
                 const selectedId =
+
                     selectedVariants.get(
+
                         group[0].modelId
+
                     );
 
 
                 return group.find(
 
-                    product =>
-                        product.id === selectedId
+                    product => product.id === selectedId
 
-                ) || group[0];
+                ) ||
+
+                group.find(
+
+                    product => product.available
+
+                ) ||
+
+                group[0];
 
             });
 
     }
 
 
-    // ==============================
-    // SORT PRODUCTS
-    // ==============================
+// ==============================
+// SORT PRODUCTS
+// ==============================
 
     if (selectedSort === "low") {
 
         filteredProducts.sort(
+
             (a, b) => a.price - b.price
+
         );
 
     }
@@ -1101,7 +1993,9 @@ function displayProducts() {
     if (selectedSort === "high") {
 
         filteredProducts.sort(
+
             (a, b) => b.price - a.price
+
         );
 
     }
@@ -1110,82 +2004,137 @@ function displayProducts() {
     if (selectedSort === "name") {
 
         filteredProducts.sort(
+
             (a, b) => a.name.localeCompare(b.name)
+
         );
 
     }
 
 
-    // ==============================
-    // COLLECTION COUNT
-    // ==============================
-
-    const count = document.getElementById(
-        "collection-count"
-    );
-
+// ==============================
+// COLLECTION COUNT
+// ==============================
 
     if (count) {
 
-        const totalModels = new Set(
-
-            products.map(
-                product => product.modelId
-            )
-
-        ).size;
-
-
-        count.textContent = wishlistOnly
+        const label = wishlistOnly
 
             ? `Showing ${filteredProducts.length} saved sarees`
 
-            : `Showing ${filteredProducts.length} of ${totalModels} models`;
+            : `Showing ${filteredProducts.length} of ${variantMap.size} models`;
+
+
+        count.textContent = catalogueError
+
+            ? "Connection lost. Showing last loaded collection."
+
+            : label;
 
     }
 
 
-    updateWishlistNavigation();
+// ==============================
+// UNAVAILABLE WISHLIST PRODUCTS
+// ==============================
+
+    const missingWishlist = wishlistOnly
+
+        ? wishlist.filter(id => !getProduct(id))
+
+        : [];
 
 
-    // ==============================
-    // EMPTY COLLECTION
-    // ==============================
+    const missingCards = missingWishlist.map(id => `
 
-    if (!filteredProducts.length) {
+        <article class="product-card">
+
+            <div class="product-info">
+
+                <h3>
+
+                    Saree Unavailable
+
+                </h3>
+
+
+                <p>
+
+                    This saree is no longer in the collection.
+
+                </p>
+
+
+                <button
+
+                    class="add-btn"
+
+                    onclick="toggleWishlist(${id})">
+
+                    Remove from Wishlist
+
+                </button>
+
+            </div>
+
+        </article>
+
+    `).join("");
+
+
+// ==============================
+// EMPTY COLLECTION
+// ==============================
+
+    if (
+
+        !filteredProducts.length &&
+
+        !missingCards
+
+    ) {
 
         grid.innerHTML = `
 
             <div class="collection-empty">
 
                 <span>
+
                     ${wishlistOnly ? "♡" : "✦"}
+
                 </span>
+
 
                 <h3>
 
-                    ${
-                        wishlistOnly
-                            ? "Your Wishlist is Empty"
-                            : "No Sarees Found"
+                    ${wishlistOnly
+
+                        ? "No Saved Sarees Found"
+
+                        : "No Sarees Found"
+
                     }
 
                 </h3>
 
+
                 <p>
 
-                    ${
-                        wishlistOnly
+                    ${wishlistOnly
 
-                            ? "Save your favourite sarees here."
+                        ? "Save your favourite sarees here."
 
-                            : "Try searching another saree name, colour or ID."
+                        : "Try another saree name, colour or ID."
+
                     }
 
                 </p>
 
+
                 <button
+
                     class="gold-btn"
+
                     onclick="resetFilters()">
 
                     Explore All Sarees
@@ -1196,51 +2145,62 @@ function displayProducts() {
 
         `;
 
+
         return;
 
     }
 
 
-    // ==============================
-    // PRODUCT CARDS
-    // ==============================
+// ==============================
+// CREATE PRODUCT CARDS
+// ==============================
 
     grid.innerHTML = filteredProducts.map(product => {
 
-        const saved = wishlist.includes(
-            product.id
-        );
+        const saved = wishlistSet.has(product.id);
 
 
-        const variants = matchingVariants.filter(
+        const variants =
 
-            item => item.modelId === product.modelId
+            groups.get(product.modelId) || [];
 
-        );
+
+        const canOrder = isProductOrderable(product);
+
+
+        const tag = product.available
+
+            ? escapeHTML(product.tag)
+
+            : "SOLD OUT";
 
 
         return `
 
             <article
+
                 class="product-card"
+
                 data-id="${product.id}">
 
 
                 <div class="product-image">
 
 
-                    <img
-                        src="${product.image}"
-                        alt="${product.name} - ${product.colour}"
-                        loading="lazy"
-                        onclick="openProduct(${product.id})">
+                    ${productImageMarkup(product)}
 
 
-                    <span class="product-tag">
+                    ${tag
 
-                        ${product.tag}
+                        ? `<span class="product-tag">
 
-                    </span>
+                               ${tag}
+
+                           </span>`
+
+                        : ""
+
+                    }
 
 
                     <button
@@ -1248,7 +2208,9 @@ function displayProducts() {
                         type="button"
 
                         class="wishlist-heart ${
+
                             saved ? "saved" : ""
+
                         }"
 
                         onclick="toggleWishlist(${product.id})"
@@ -1263,7 +2225,9 @@ function displayProducts() {
 
 
                     <button
+
                         class="quick-view"
+
                         onclick="openProduct(${product.id})">
 
                         Quick View
@@ -1279,44 +2243,74 @@ function displayProducts() {
 
                     <span class="product-category">
 
-                        ${product.category.toUpperCase()}
+                        ${escapeHTML(
+
+                            product.category.toUpperCase()
+
+                        )}
 
                     </span>
 
 
                     <h3>
 
-                        ${product.name}
+                        ${escapeHTML(product.name)}
 
                     </h3>
 
 
                     <p class="saree-code">
 
-                        Saree ID: ${product.sareeCode}
+                        Saree ID:
+
+                        ${escapeHTML(product.sareeCode)}
 
                     </p>
 
 
                     <p class="variant-label">
 
-                        Colour: ${product.colour}
+                        Colour:
+
+                        ${escapeHTML(product.colour)}
 
                     </p>
 
 
-                    ${
+                    ${wishlistOnly
 
-                        wishlistOnly
+                        ? ""
 
-                            ? ""
-
-                            : colourOptions(
-                                product,
-                                variants
-                            )
+                        : colourOptions(product, variants)
 
                     }
+
+
+                    <p
+
+                        class="availability-status"
+
+                        style="font-size:13px;
+
+                               color:${
+
+                                   product.available
+
+                                       ? "#287849"
+
+                                       : "#a93434"
+
+                               };">
+
+                        ${product.available
+
+                            ? "● Available"
+
+                            : "● Sold Out"
+
+                        }
+
+                    </p>
 
 
                     <p class="price">
@@ -1327,35 +2321,75 @@ function displayProducts() {
 
 
                     <button
+
                         class="add-btn"
-                        onclick="addToCart(${product.id})">
+
+                        onclick="addToCart(${product.id})"
+
+                        ${canOrder ? "" : "disabled"}
+
+
+                        style="${
+
+                            canOrder
+
+                                ? ""
+
+                                : "opacity:0.5;cursor:not-allowed;"
+
+                        }">
 
                         <i class="fa-solid fa-bag-shopping"></i>
 
-                        Add to Bag
+                        ${!product.available
+
+                            ? "Sold Out"
+
+                            : catalogueError
+
+                                ? "Connection Required"
+
+                                : "Add to Bag"
+
+                        }
 
                     </button>
 
 
                 </div>
 
-
             </article>
 
         `;
 
-    }).join("");
+    }).join("") + missingCards;
 
 
-    // Preserve Fabric Magnification
+// ==============================
+// IMAGE MAGNIFICATION
+// ==============================
 
-    if (typeof enableProductMagnifiers === "function") {
+    if (
+
+        desktopMotion.matches &&
+
+        typeof enableProductMagnifiers === "function"
+
+    ) {
 
         enableProductMagnifiers();
 
     }
 
 }
+
+
+// =========================================
+// END OF PART 2
+// =========================================
+// =========================================
+// PART 3 - SHOPPING BAG AND ORDERING
+// =========================================
 
 
 // ==============================
@@ -1366,19 +2400,25 @@ function addToCart(id, quantity = 1) {
 
     const product = getProduct(id);
 
-    if (!product) return;
+    if (!isProductOrderable(product)) {
 
+        showToast("This saree is currently unavailable");
+
+        return false;
+
+    }
 
     quantity = Number(quantity);
-
 
     if (
 
         !Number.isInteger(quantity) ||
 
-        quantity < 1
+        quantity < 1 ||
 
-    ) return;
+        quantity > 99
+
+    ) return false;
 
 
     const existing = cart.find(
@@ -1390,7 +2430,13 @@ function addToCart(id, quantity = 1) {
 
     if (existing) {
 
-        existing.quantity += quantity;
+        existing.quantity = Math.min(
+
+            99,
+
+            existing.quantity + quantity
+
+        );
 
     } else {
 
@@ -1410,19 +2456,15 @@ function addToCart(id, quantity = 1) {
 
     showToast(
 
-        product.name +
-
-        " (" + product.colour + ")" +
-
-        " added to your bag!"
+        product.name + " added to your bag!"
 
     );
 
 
-    // Shopping Bag Animation
-
     const cartIcon = document.getElementById(
+
         "cart-count"
+
     )?.closest("button");
 
 
@@ -1440,11 +2482,10 @@ function addToCart(id, quantity = 1) {
 
             cartIcon,
 
-            {
-                scale: 1
-            },
+            { scale: 1 },
 
             {
+
                 scale: 1.2,
 
                 duration: 0.2,
@@ -1454,11 +2495,39 @@ function addToCart(id, quantity = 1) {
                 yoyo: true,
 
                 overwrite: "auto"
+
             }
 
         );
 
     }
+
+    return true;
+
+}
+
+
+// ==============================
+// CALCULATE SHOPPING BAG TOTAL
+// ==============================
+
+function calculateCartTotal() {
+
+    return cart.reduce((sum, item) => {
+
+        const product = getProduct(item.id);
+
+        return sum + (
+
+            product
+
+                ? product.price * item.quantity
+
+                : 0
+
+        );
+
+    }, 0);
 
 }
 
@@ -1469,24 +2538,22 @@ function addToCart(id, quantity = 1) {
 
 function updateCart() {
 
-    saveStorage(
-        "sailajaCart",
-        cart
+    saveStorage("sailajaCart", cart);
+
+
+    const cartCount = document.getElementById(
+
+        "cart-count"
+
     );
 
 
     const count = cart.reduce(
 
-        (sum, item) =>
-            sum + item.quantity,
+        (sum, item) => sum + item.quantity,
 
         0
 
-    );
-
-
-    const cartCount = document.getElementById(
-        "cart-count"
     );
 
 
@@ -1498,17 +2565,16 @@ function updateCart() {
 
 
     const cartItems = document.getElementById(
+
         "cart-items"
+
     );
 
 
     if (!cartItems) return;
 
 
-    let total = 0;
-
-
-    // Empty Shopping Bag
+// Empty shopping bag
 
     if (!cart.length) {
 
@@ -1528,7 +2594,9 @@ function updateCart() {
                 </p>
 
                 <button
+
                     class="gold-btn"
+
                     onclick="continueShopping()">
 
                     Continue Shopping
@@ -1541,17 +2609,53 @@ function updateCart() {
 
     } else {
 
-
-        // Display Shopping Bag Items
-
         cartItems.innerHTML = cart.map(item => {
 
-            const product = getProduct(
-                item.id
-            );
+            const product = getProduct(item.id);
 
 
-            if (!product) return "";
+// Unavailable product
+
+            if (!product) {
+
+                return `
+
+                    <div class="cart-item">
+
+                        <div class="cart-item-details">
+
+                            <h4>
+
+                                ${catalogueReady
+
+                                    ? "Saree Unavailable"
+
+                                    : "Loading Saree..."
+
+                                }
+
+                            </h4>
+
+                            <p>Quantity: ${item.quantity}</p>
+
+
+                            <button
+
+                                class="remove-btn"
+
+                                onclick="removeItem(${item.id})">
+
+                                Remove
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }
 
 
             const subtotal =
@@ -1559,17 +2663,24 @@ function updateCart() {
                 product.price * item.quantity;
 
 
-            total += subtotal;
-
-
             return `
 
                 <div class="cart-item">
 
 
-                    <img
-                        src="${product.image}"
-                        alt="${product.name} - ${product.colour}">
+                    ${product.image
+
+                        ? `<img
+
+                               src="${escapeHTML(product.image)}"
+
+                               alt="${escapeHTML(product.name)}"
+
+                               loading="lazy">`
+
+                        : ""
+
+                    }
 
 
                     <div class="cart-item-details">
@@ -1577,21 +2688,25 @@ function updateCart() {
 
                         <h4>
 
-                            ${product.name}
+                            ${escapeHTML(product.name)}
 
                         </h4>
 
 
                         <p class="saree-code">
 
-                            Saree ID: ${product.sareeCode}
+                            Saree ID:
+
+                            ${escapeHTML(product.sareeCode)}
 
                         </p>
 
 
                         <p class="variant-label">
 
-                            Colour: ${product.colour}
+                            Colour:
+
+                            ${escapeHTML(product.colour)}
 
                         </p>
 
@@ -1601,6 +2716,19 @@ function updateCart() {
                             ${money(subtotal)}
 
                         </p>
+
+
+                        ${!product.available
+
+                            ? `<p style="color:#a93434;">
+
+                                   Sold Out — Please Remove
+
+                               </p>`
+
+                            : ""
+
+                        }
 
 
                         <div class="quantity">
@@ -1628,18 +2756,27 @@ function updateCart() {
 
                                 aria-label="Increase quantity"
 
-                                onclick="changeQuantity(${item.id}, 1)">
+                                onclick="changeQuantity(${item.id}, 1)"
+
+                                ${isProductOrderable(product)
+
+                                    ? ""
+
+                                    : "disabled"
+
+                                }>
 
                                 +
 
                             </button>
 
-
                         </div>
 
 
                         <button
+
                             class="remove-btn"
+
                             onclick="removeItem(${item.id})">
 
                             <i class="fa-solid fa-trash"></i>
@@ -1648,56 +2785,51 @@ function updateCart() {
 
                         </button>
 
-
                     </div>
-
 
                 </div>
 
             `;
 
-        }).join("");
+        }).join("") + `
 
+            <button
 
-        cartItems.insertAdjacentHTML(
+                class="continue-shopping-btn"
 
-            "beforeend",
+                onclick="continueShopping()">
 
-            `
+                <i class="fa-solid fa-arrow-left"></i>
 
-                <button
-                    class="continue-shopping-btn"
-                    onclick="continueShopping()">
+                Continue Shopping
 
-                    <i class="fa-solid fa-arrow-left"></i>
+            </button>
 
-                    Continue Shopping
-
-                </button>
-
-            `
-
-        );
+        `;
 
     }
 
 
-    const totalElement = document.getElementById(
-        "cart-total"
-    );
+    const total = calculateCartTotal();
 
 
-    if (totalElement) {
+    ["cart-total", "checkout-total"].forEach(id => {
 
-        totalElement.textContent = money(total);
+        const element = document.getElementById(id);
 
-    }
+        if (element) {
+
+            element.textContent = money(total);
+
+        }
+
+    });
 
 }
 
 
 // ==============================
-// CHANGE SHOPPING BAG QUANTITY
+// CHANGE QUANTITY
 // ==============================
 
 function changeQuantity(id, change) {
@@ -1712,7 +2844,28 @@ function changeQuantity(id, change) {
     if (!item) return;
 
 
-    item.quantity += change;
+    if (
+
+        change > 0 &&
+
+        !isProductOrderable(getProduct(id))
+
+    ) {
+
+        showToast("This saree is unavailable");
+
+        return;
+
+    }
+
+
+    item.quantity = Math.min(
+
+        99,
+
+        item.quantity + change
+
+    );
 
 
     if (item.quantity <= 0) {
@@ -1747,9 +2900,43 @@ function removeItem(id) {
     updateCart();
 
 
-    showToast(
-        "Item removed from your bag"
+    showToast("Item removed from your bag");
+
+}
+
+
+// ==============================
+// CLEAR SHOPPING BAG
+// ==============================
+
+function clearCart() {
+
+    if (!cart.length) {
+
+        showToast("Your shopping bag is already empty");
+
+        return;
+
+    }
+
+
+    const confirmed = confirm(
+
+        "Are you sure you want to clear your shopping bag?"
+
     );
+
+
+    if (!confirmed) return;
+
+
+    cart = [];
+
+
+    updateCart();
+
+
+    showToast("Shopping bag cleared successfully");
 
 }
 
@@ -1761,21 +2948,23 @@ function removeItem(id) {
 function toggleCart() {
 
     const panel = document.getElementById(
+
         "cart-panel"
+
     );
 
 
     const overlay = document.getElementById(
+
         "cart-overlay"
+
     );
 
 
     if (!panel || !overlay) return;
 
 
-    const isOpen = panel.classList.toggle(
-        "open"
-    );
+    const isOpen = panel.classList.toggle("open");
 
 
     overlay.classList.toggle(
@@ -1801,7 +2990,9 @@ function toggleCart() {
 function continueShopping() {
 
     const panel = document.getElementById(
+
         "cart-panel"
+
     );
 
 
@@ -1816,9 +3007,14 @@ function continueShopping() {
 
 
     document.getElementById("collections")
+
         ?.scrollIntoView({
 
-            behavior: "smooth"
+            behavior: reducedMotion
+
+                ? "auto"
+
+                : "smooth"
 
         });
 
@@ -1826,24 +3022,57 @@ function continueShopping() {
 
 
 // ==============================
-// PRODUCT QUICK VIEW
+// OPEN PRODUCT DETAILS
 // ==============================
 
 function openProduct(id, quantity = 1) {
 
     const product = getProduct(id);
 
+    if (!product) {
 
-    if (!product) return;
+        showToast("This saree is no longer listed");
+
+        return;
+
+    }
 
 
-    const variants = getProductVariants(
-        product.modelId
+    activeProductId = product.id;
+
+
+    modalQuantity = Math.max(
+
+        1,
+
+        Math.min(
+
+            99,
+
+            Math.floor(Number(quantity) || 1)
+
+        )
+
     );
 
 
+    const variants = getProductVariants(
+
+        product.modelId
+
+    );
+
+
+    const saved = wishlist.includes(product.id);
+
+
+    const canOrder = isProductOrderable(product);
+
+
     const modalContent = document.getElementById(
+
         "modal-content"
+
     );
 
 
@@ -1857,11 +3086,19 @@ function openProduct(id, quantity = 1) {
 
             <div class="modal-image">
 
-                <img
+                ${product.image
 
-                    src="${product.image}"
+                    ? `<img
 
-                    alt="${product.name} - ${product.colour}">
+                           src="${escapeHTML(product.image)}"
+
+                           alt="${escapeHTML(product.name)}"
+
+                           decoding="async">`
+
+                    : productImageMarkup(product)
+
+                }
 
             </div>
 
@@ -1871,21 +3108,23 @@ function openProduct(id, quantity = 1) {
 
                 <span class="product-category">
 
-                    ${product.category.toUpperCase()}
+                    ${escapeHTML(product.category)}
 
                 </span>
 
 
                 <h2>
 
-                    ${product.name}
+                    ${escapeHTML(product.name)}
 
                 </h2>
 
 
                 <p class="saree-code">
 
-                    Saree ID: ${product.sareeCode}
+                    Saree ID:
+
+                    ${escapeHTML(product.sareeCode)}
 
                 </p>
 
@@ -1899,22 +3138,28 @@ function openProduct(id, quantity = 1) {
 
                 <p>
 
-                    ${product.description}
+                    ${escapeHTML(product.description)}
 
                 </p>
 
 
                 <p class="variant-label">
 
-                    Selected Colour: ${product.colour}
+                    Selected Colour:
+
+                    ${escapeHTML(product.colour)}
 
                 </p>
 
 
                 ${colourOptions(
+
                     product,
+
                     variants,
+
                     true
+
                 )}
 
 
@@ -1940,7 +3185,7 @@ function openProduct(id, quantity = 1) {
 
                         <strong>
 
-                            ${product.sareeCode}
+                            ${escapeHTML(product.sareeCode)}
 
                         </strong>
 
@@ -1953,7 +3198,7 @@ function openProduct(id, quantity = 1) {
 
                         <strong>
 
-                            ${product.category}
+                            ${escapeHTML(product.category)}
 
                         </strong>
 
@@ -1966,7 +3211,7 @@ function openProduct(id, quantity = 1) {
 
                         <strong>
 
-                            ${product.colour}
+                            ${escapeHTML(product.colour)}
 
                         </strong>
 
@@ -2003,14 +3248,23 @@ function openProduct(id, quantity = 1) {
 
                         <span>Availability</span>
 
-                        <strong>
+                        <strong style="color:${
+                            product.available
+                                ? "#287849"
+                                : "#a93434"
+                        };">
 
-                            Confirm on WhatsApp
+                            ${product.available
+
+                                ? "Available"
+
+                                : "Sold Out"
+
+                            }
 
                         </strong>
 
                     </div>
-
 
                 </div>
 
@@ -2037,7 +3291,7 @@ function openProduct(id, quantity = 1) {
 
                         <span id="modal-qty">
 
-                            ${quantity}
+                            ${modalQuantity}
 
                         </span>
 
@@ -2052,9 +3306,7 @@ function openProduct(id, quantity = 1) {
 
                         </button>
 
-
                     </div>
-
 
                 </div>
 
@@ -2063,22 +3315,39 @@ function openProduct(id, quantity = 1) {
 
 
                     <button
+
                         class="gold-btn"
-                        onclick="addModalToCart(${product.id})">
+
+                        onclick="addModalToCart(${product.id})"
+
+                        ${canOrder ? "" : "disabled"}>
 
                         <i class="fa-solid fa-bag-shopping"></i>
 
-                        Add to Shopping Bag
+                        ${product.available
+
+                            ? "Add to Shopping Bag"
+
+                            : "Sold Out"
+
+                        }
 
                     </button>
 
 
                     <button
+
                         class="add-btn"
+
                         onclick="buyNow(
+
                             ${product.id},
+
                             getModalQuantity()
-                        )">
+
+                        )"
+
+                        ${canOrder ? "" : "disabled"}>
 
                         <i class="fa-brands fa-whatsapp"></i>
 
@@ -2087,11 +3356,71 @@ function openProduct(id, quantity = 1) {
                     </button>
 
 
+                    <button
+
+                        type="button"
+
+                        class="wishlist-heart ${saved ? "saved" : ""}"
+
+                        onclick="toggleWishlist(${product.id})"
+
+                        aria-label="Add or remove wishlist"
+
+                        aria-pressed="${saved}"
+
+                        style="position:static;">
+
+                        ${saved ? "♥" : "♡"}
+
+                    </button>
+
                 </div>
 
 
-            </div>
+                <div class="product-share-tools">
 
+
+                    <button
+
+                        type="button"
+
+                        onclick="copySareeId(${product.id})">
+
+                        <i class="fa-solid fa-copy"></i>
+
+                        Copy Saree ID
+
+                    </button>
+
+
+                    <button
+
+                        type="button"
+
+                        onclick="copySareeLink(${product.id})">
+
+                        <i class="fa-solid fa-link"></i>
+
+                        Copy Link
+
+                    </button>
+
+
+                    <button
+
+                        type="button"
+
+                        onclick="shareSaree(${product.id})">
+
+                        <i class="fa-brands fa-whatsapp"></i>
+
+                        Share Saree
+
+                    </button>
+
+                </div>
+
+            </div>
 
         </div>
 
@@ -2099,7 +3428,9 @@ function openProduct(id, quantity = 1) {
 
 
     const modal = document.getElementById(
+
         "product-modal"
+
     );
 
 
@@ -2113,15 +3444,25 @@ function openProduct(id, quantity = 1) {
 
 
 // ==============================
-// CHANGE COLOUR INSIDE QUICK VIEW
+// SELECT MODAL COLOUR
 // ==============================
 
 function selectModalVariant(id) {
 
     const product = getProduct(id);
 
+    const current = getProduct(activeProductId);
 
-    if (!product) return;
+
+    if (
+
+        !product ||
+
+        !current ||
+
+        product.modelId !== current.modelId
+
+    ) return;
 
 
     const quantity = getModalQuantity();
@@ -2151,63 +3492,54 @@ function selectModalVariant(id) {
 
 
 // ==============================
-// GET QUICK VIEW QUANTITY
+// GET MODAL QUANTITY
 // ==============================
 
 function getModalQuantity() {
 
-    const quantity = document.getElementById(
-        "modal-qty"
-    );
-
-
-    return quantity
-
-        ? Number(quantity.textContent) || 1
-
-        : 1;
+    return modalQuantity;
 
 }
 
 
 // ==============================
-// CHANGE QUICK VIEW QUANTITY
+// CHANGE MODAL QUANTITY
 // ==============================
 
 function changeModalQuantity(change) {
 
-    const quantity = document.getElementById(
-        "modal-qty"
-    );
-
-
-    if (!quantity) return;
-
-
-    const current = getModalQuantity();
-
-
-    quantity.textContent = Math.max(
+    modalQuantity = Math.max(
 
         1,
 
-        Math.min(
-            99,
-            current + change
-        )
+        Math.min(99, modalQuantity + change)
 
     );
+
+
+    const quantity = document.getElementById(
+
+        "modal-qty"
+
+    );
+
+
+    if (quantity) {
+
+        quantity.textContent = modalQuantity;
+
+    }
 
 }
 
 
 // ==============================
-// ADD QUICK VIEW PRODUCT TO BAG
+// ADD MODAL PRODUCT TO BAG
 // ==============================
 
 function addModalToCart(id) {
 
-    addToCart(
+    const added = addToCart(
 
         id,
 
@@ -2216,19 +3548,25 @@ function addModalToCart(id) {
     );
 
 
-    closeProduct();
+    if (added) {
+
+        closeProduct();
+
+    }
 
 }
 
 
 // ==============================
-// CLOSE PRODUCT QUICK VIEW
+// CLOSE PRODUCT DETAILS
 // ==============================
 
 function closeProduct() {
 
     const modal = document.getElementById(
+
         "product-modal"
+
     );
 
 
@@ -2238,25 +3576,25 @@ function closeProduct() {
 
     }
 
+
+    activeProductId = null;
+
+    modalQuantity = 1;
+
 }
 
 
 // ==============================
-// END OF PART 2
-// ==============================
-// ==============================
-// WHATSAPP ORDERING
+// WHATSAPP CONNECTION
 // ==============================
 
-function openWhatsApp(message) {
+function openWhatsApp(message, sameTab = false) {
 
     if (!/^\d{10,15}$/.test(WHATSAPP_NUMBER)) {
 
-        showToast(
-            "Please configure the shop WhatsApp number."
-        );
+        showToast("Configure the shop WhatsApp number");
 
-        return;
+        return false;
 
     }
 
@@ -2268,9 +3606,225 @@ function openWhatsApp(message) {
         `?text=${encodeURIComponent(message)}`;
 
 
+    if (sameTab) {
+
+        window.location.assign(url);
+
+    } else {
+
+        window.open(
+
+            url,
+
+            "_blank",
+
+            "noopener,noreferrer"
+
+        );
+
+    }
+
+
+    return true;
+
+}
+
+
+// ==============================
+// GENERATE ORDER ID
+// ==============================
+
+function generateOrderId() {
+
+    const date = new Date();
+
+
+    const year = date.getFullYear();
+
+    const month = String(
+
+        date.getMonth() + 1
+
+    ).padStart(2, "0");
+
+
+    const day = String(
+
+        date.getDate()
+
+    ).padStart(2, "0");
+
+
+    const values = new Uint32Array(2);
+
+
+    crypto.getRandomValues(values);
+
+
+    const random = Array.from(values)
+
+        .map(value =>
+
+            value.toString(16).padStart(8, "0")
+
+        ).join("").toUpperCase();
+
+
+    return `ORD-${year}${month}${day}-${random}`;
+
+}
+
+
+// ==============================
+// DIRECT SAREE LINK
+// ==============================
+
+function getSareeLink(id) {
+
+    const product = getProduct(id);
+
+
+    if (!product) return "";
+
+
+    const url = new URL(
+
+        "https://vaishnavi20073699-ship-it.github.io/sailaja-sarees/"
+
+    );
+
+
+    url.searchParams.set(
+
+        "saree",
+
+        product.sareeCode
+
+    );
+
+
+    return url.toString();
+
+}
+
+
+// ==============================
+// COPY SAREE ID
+// ==============================
+
+async function copySareeId(id) {
+
+    const product = getProduct(id);
+
+
+    if (!product) return;
+
+
+    try {
+
+        await navigator.clipboard.writeText(
+
+            product.sareeCode
+
+        );
+
+
+        showToast(
+
+            "Saree ID copied: " +
+
+            product.sareeCode
+
+        );
+
+    } catch {
+
+        window.prompt(
+
+            "Copy Saree ID:",
+
+            product.sareeCode
+
+        );
+
+    }
+
+}
+
+
+// ==============================
+// COPY SAREE LINK
+// ==============================
+
+async function copySareeLink(id) {
+
+    const link = getSareeLink(id);
+
+    if (!link) return;
+
+
+    try {
+
+        await navigator.clipboard.writeText(link);
+
+
+        showToast("Saree link copied!");
+
+    } catch {
+
+        window.prompt(
+
+            "Copy saree link:",
+
+            link
+
+        );
+
+    }
+
+}
+
+
+// ==============================
+// SHARE SAREE
+// ==============================
+
+function shareSaree(id) {
+
+    const product = getProduct(id);
+
+
+    if (!product) return;
+
+
+    const message = [
+
+        "*SAILAJA SAREE COLLECTION*",
+
+        "",
+
+        product.name,
+
+        `Saree ID: ${product.sareeCode}`,
+
+        `Colour: ${product.colour}`,
+
+        `Price: ${money(product.price)}`,
+
+        "",
+
+        "View this beautiful saree:",
+
+        getSareeLink(id)
+
+    ].join("\n");
+
+
     window.open(
 
-        url,
+        "https://wa.me/?text=" +
+
+        encodeURIComponent(message),
 
         "_blank",
 
@@ -2282,98 +3836,284 @@ function openWhatsApp(message) {
 
 
 // ==============================
+// OPEN SHARED SAREE
+// ==============================
+
+function openSharedSaree() {
+
+    if (!catalogueReady) return;
+
+
+    const params = new URLSearchParams(
+
+        window.location.search
+
+    );
+
+
+    const code = params.get("saree");
+
+
+    if (!code) return;
+
+
+    const product = productCodeMap.get(
+
+        code.trim().toLowerCase()
+
+    );
+
+
+    if (!product) {
+
+        showToast("This saree is no longer listed");
+
+        return;
+
+    }
+
+
+    resetFilters(false);
+
+
+    selectedVariants.set(
+
+        product.modelId,
+
+        product.id
+
+    );
+
+
+    displayProducts();
+
+
+    document.getElementById("collections")
+
+        ?.scrollIntoView({
+
+            behavior: "auto"
+
+        });
+
+
+    openProduct(product.id);
+
+}
+
+
+// ==============================
+// CHECK ORDER AVAILABILITY
+// ==============================
+
+let orderRequestPending = false;
+
+
+function orderSnapshot(items) {
+
+    return JSON.stringify(
+
+        items.map(item => {
+
+            const product = getProduct(item.id);
+
+            return [
+
+                item.id,
+
+                item.quantity,
+
+                product?.sareeCode,
+
+                product?.name,
+
+                product?.colour,
+
+                product?.price,
+
+                product?.available
+
+            ];
+
+        })
+
+    );
+
+}
+
+
+async function verifyOrderItems(items) {
+
+    if (!items.length) return false;
+
+
+    const previous = orderSnapshot(items);
+
+
+    // Fetch the latest catalogue before ordering.
+
+    const result = await refreshCatalogue();
+
+
+    if (!result.success) {
+
+        showToast(
+
+            "Could not verify availability. Please try again."
+
+        );
+
+        return false;
+
+    }
+
+
+    const allAvailable = items.every(item =>
+
+        isProductOrderable(
+
+            getProduct(item.id)
+
+        )
+
+    );
+
+
+    if (!allAvailable) {
+
+        showToast(
+
+            "One or more sarees are unavailable. Please review your selection."
+
+        );
+
+        return false;
+
+    }
+
+
+    if (previous !== orderSnapshot(items)) {
+
+        showToast(
+
+            "Saree details changed. Please review and try again."
+
+        );
+
+        return false;
+
+    }
+
+
+    return true;
+
+}
+
+
+// ==============================
 // BUY NOW ON WHATSAPP
 // ==============================
 
-function buyNow(id, quantity = 1) {
+async function buyNow(id, quantity = 1) {
 
-    const product = getProduct(id);
-
-
-    if (!product) return;
+    if (orderRequestPending) return;
 
 
     quantity = Math.max(
 
         1,
 
-        Math.floor(Number(quantity) || 1)
+        Math.min(
+
+            99,
+
+            Math.floor(Number(quantity) || 1)
+
+        )
 
     );
 
 
-    const total = product.price * quantity;
+    orderRequestPending = true;
 
 
-    const message = [
+    try {
 
-        "*SAILAJA SAREE COLLECTION*",
+        const valid = await verifyOrderItems([
 
-        "",
+            {
 
-        "Hello! I would like to order this saree.",
+                id: Number(id),
 
-        "",
+                quantity: quantity
 
-        "*PRODUCT DETAILS*",
+            }
 
-        "",
-
-        `Product: ${product.name}`,
-
-        `Model ID: ${getModelCode(product.modelId)}`,
-
-        `*Saree ID: ${product.sareeCode}*`,
-
-        `Colour: ${product.colour}`,
-        `View Saree: ${getSareeLink(product.id)}`,
-
-        `Category: ${product.category}`,
-
-        `Quantity: ${quantity}`,
-
-        `Price: ${money(product.price)}`,
-
-        "",
-
-        `*Total: ${money(total)}*`,
-
-        "",
-
-        "Please confirm availability, payment and delivery charges."
-
-    ].join("\n");
+        ]);
 
 
-    openWhatsApp(message);
-
-}
+        if (!valid) return;
 
 
-// ==============================
-// CALCULATE SHOPPING BAG TOTAL
-// ==============================
+        const product = getProduct(id);
 
-function calculateCartTotal() {
-
-    return cart.reduce((sum, item) => {
-
-        const product = getProduct(
-            item.id
-        );
+        const orderId = generateOrderId();
 
 
-        return sum + (
+        const message = [
 
-            product
+            "*SAILAJA SAREE COLLECTION*",
 
-                ? product.price * item.quantity
+            "━━━━━━━━━━━━━━━━━━",
 
-                : 0
+            "*NEW CUSTOMER ORDER*",
 
-        );
+            `Order ID: ${orderId}`,
 
-    }, 0);
+            "",
+
+            `Product: ${product.name}`,
+
+            `Model ID: ${getModelCode(product.modelId)}`,
+
+            `Saree ID: ${product.sareeCode}`,
+
+            `Colour: ${product.colour}`,
+
+            `Category: ${product.category}`,
+
+            `Quantity: ${quantity}`,
+
+            `Price: ${money(product.price)}`,
+
+            `View Saree: ${getSareeLink(id)}`,
+
+            ...(product.image.startsWith("https:")
+
+                ? [`Photo Link: ${product.image}`]
+
+                : []
+
+            ),
+
+            "",
+
+            `*Total: ${money(product.price * quantity)}*`,
+
+            "",
+
+            "Please confirm availability, payment and delivery charges."
+
+        ].join("\n");
+
+
+        openWhatsApp(message, true);
+
+    } finally {
+
+        orderRequestPending = false;
+
+    }
 
 }
 
@@ -2386,8 +4126,32 @@ function checkout() {
 
     if (!cart.length) {
 
+        showToast("Your shopping bag is empty");
+
+        return;
+
+    }
+
+
+    if (!catalogueReady || catalogueError) {
+
+        showToast("Please wait for the catalogue connection");
+
+        return;
+
+    }
+
+
+    if (!cart.every(item =>
+
+        isProductOrderable(getProduct(item.id))
+
+    )) {
+
         showToast(
-            "Your shopping bag is empty"
+
+            "Remove unavailable sarees before checkout"
+
         );
 
         return;
@@ -2395,23 +4159,28 @@ function checkout() {
     }
 
 
-    const total = calculateCartTotal();
+    const total = document.getElementById(
 
-
-    const totalElement = document.getElementById(
         "checkout-total"
+
     );
 
 
-    if (totalElement) {
+    if (total) {
 
-        totalElement.textContent = money(total);
+        total.textContent = money(
+
+            calculateCartTotal()
+
+        );
 
     }
 
 
     const panel = document.getElementById(
+
         "cart-panel"
+
     );
 
 
@@ -2422,14 +4191,16 @@ function checkout() {
     }
 
 
-    const checkoutModal = document.getElementById(
+    const modal = document.getElementById(
+
         "checkout-modal"
+
     );
 
 
-    if (checkoutModal && !checkoutModal.open) {
+    if (modal && !modal.open) {
 
-        checkoutModal.showModal();
+        modal.showModal();
 
     }
 
@@ -2437,13 +4208,15 @@ function checkout() {
 
 
 // ==============================
-// CLOSE CHECKOUT FORM
+// CLOSE CHECKOUT
 // ==============================
 
 function closeCheckout() {
 
     const modal = document.getElementById(
+
         "checkout-modal"
+
     );
 
 
@@ -2457,12 +4230,13 @@ function closeCheckout() {
 
 
 // ==============================
-// GET CUSTOMER DETAILS
+// GET CUSTOMER FORM VALUE
 // ==============================
 
 function getCustomerValue(id) {
 
     return document.getElementById(id)
+
         ?.value.trim() || "";
 
 }
@@ -2472,302 +4246,327 @@ function getCustomerValue(id) {
 // SUBMIT CUSTOMER ORDER
 // ==============================
 
-function submitOrder(event) {
+async function submitOrder(event) {
 
     event.preventDefault();
 
 
+    if (orderRequestPending) return;
+
+
+    const form = event.target;
+
+
     if (!cart.length) {
 
-        showToast(
-            "Your shopping bag is empty"
-        );
+        showToast("Your shopping bag is empty");
 
         return;
 
     }
 
 
-    // Validate Checkout Form
+    if (!form.checkValidity()) {
 
-    if (!event.target.checkValidity()) {
-
-        event.target.reportValidity();
+        form.reportValidity();
 
         return;
 
     }
 
 
-    // Customer Details
+    const items = cart.map(item => ({
 
-    const name = getCustomerValue(
-        "customer-name"
-    );
+        id: item.id,
 
+        quantity: item.quantity
 
-    const phone = getCustomerValue(
-        "customer-phone"
-    );
+    }));
 
 
-    const address = getCustomerValue(
-        "customer-address"
-    );
+    const bagBefore = JSON.stringify(items);
 
 
-    const city = getCustomerValue(
-        "customer-city"
-    );
+    orderRequestPending = true;
 
 
-    const state = getCustomerValue(
-        "customer-state"
-    );
+    try {
 
+        const valid = await verifyOrderItems(items);
 
-    const pin = getCustomerValue(
-        "customer-pin"
-    );
 
+        if (!valid) return;
 
-    // Validate Required Details
 
-    if (
+        if (JSON.stringify(cart) !== bagBefore) {
 
-        !name ||
+            showToast("Your shopping bag has changed");
 
-        !phone ||
+            return;
 
-        !address ||
+        }
 
-        !city ||
 
-        !state ||
+        if (!document.getElementById("checkout-modal")?.open) {
 
-        !pin
+            return;
 
-    ) {
+        }
 
-        showToast(
-            "Please fill all delivery details"
-        );
 
-        return;
+        if (!form.checkValidity()) {
 
-    }
+            form.reportValidity();
 
+            return;
 
-    // Validate Indian Mobile Number
+        }
 
-    if (!/^[6-9]\d{9}$/.test(phone)) {
 
-        showToast(
-            "Enter a valid 10-digit mobile number"
-        );
+        const name = getCustomerValue("customer-name");
 
-        return;
+        const phone = getCustomerValue("customer-phone");
 
-    }
+        const address = getCustomerValue("customer-address");
 
+        const city = getCustomerValue("customer-city");
 
-    // Validate PIN Code
+        const state = getCustomerValue("customer-state");
 
-    if (!/^[1-9]\d{5}$/.test(pin)) {
+        const pin = getCustomerValue("customer-pin");
 
-        showToast(
-            "Enter a valid 6-digit PIN code"
-        );
 
-        return;
+        if (
 
-    }
+            !name ||
 
+            !phone ||
 
-    // Prepare Order Items
+            !address ||
 
-    const orderItems = cart.map(item => {
+            !city ||
 
-        const product = getProduct(
-            item.id
-        );
+            !state ||
 
+            !pin
 
-        if (!product) return null;
+        ) {
 
+            showToast("Please fill all delivery details");
 
-        return {
+            return;
 
-            ...product,
+        }
 
-            quantity: item.quantity,
 
-            subtotal:
-                product.price * item.quantity
+        if (!/^[6-9]\d{9}$/.test(phone)) {
 
-        };
+            showToast("Enter a valid 10-digit mobile number");
 
-    }).filter(Boolean);
+            return;
 
+        }
 
-    if (!orderItems.length) {
 
-        showToast(
-            "No valid products found"
-        );
+        if (!/^[1-9]\d{5}$/.test(pin)) {
 
-        return;
+            showToast("Enter a valid 6-digit PIN code");
 
-    }
+            return;
 
+        }
 
-    // Calculate Order Total
 
-    const total = orderItems.reduce(
+        const orderId = generateOrderId();
 
-        (sum, item) =>
 
-            sum + item.subtotal,
+        const message = [
 
-        0
+            "*SAILAJA SAREE COLLECTION*",
 
-    );
+            "━━━━━━━━━━━━━━━━━━",
 
+            "*NEW CUSTOMER ORDER*",
 
-    const totalQuantity = orderItems.reduce(
-
-        (sum, item) =>
-
-            sum + item.quantity,
-
-        0
-
-    );
-
-
-    // Create WhatsApp Message
-
-   // Generate Order Reference
-
-const orderId = generateOrderId();
-
-
-// Create WhatsApp Message
-
-const message = [
-
-    "*SAILAJA SAREE COLLECTION*",
-
-    "━━━━━━━━━━━━━━━━━━",
-
-    "*NEW CUSTOMER ORDER*",
-
-    `*Order ID: ${orderId}*`,
-
-    "",
-
-    "*CUSTOMER DETAILS*",
-
-    "",
-
-    `Name: ${name}`,
-
-    `Mobile: ${phone}`,
-
-    `Address: ${address}`,
-
-    `City: ${city}`,
-
-    `State: ${state}`,
-
-    `PIN Code: ${pin}`,
-
-    "",
-
-    "━━━━━━━━━━━━━━━━━━",
-
-    "*ORDERED SAREES*",
-
-    ""
-
-];
-
-
-    // Add Each Saree With Exact ID
-
-    orderItems.forEach((item, index) => {
-
-        message.push(
-
-            `*${index + 1}. ${item.name}*`,
-
-            `Model ID: ${getModelCode(item.modelId)}`,
-
-            `*Saree ID: ${item.sareeCode}*`,
-
-            `Colour: ${item.colour}`,
-             
-            `View Saree: ${getSareeLink(item.id)}`,
-
-            `Category: ${item.category}`,
-
-            `Quantity: ${item.quantity}`,
-
-            `Price: ${money(item.price)}`,
-
-            `Subtotal: ${money(item.subtotal)}`,
+            `*Order ID: ${orderId}*`,
 
             "",
 
-            "---------------------------",
+            "*CUSTOMER DETAILS*",
+
+            "",
+
+            `Name: ${name}`,
+
+            `Mobile: ${phone}`,
+
+            `Address: ${address}`,
+
+            `City: ${city}`,
+
+            `State: ${state}`,
+
+            `PIN Code: ${pin}`,
+
+            "",
+
+            "━━━━━━━━━━━━━━━━━━",
+
+            "*ORDERED SAREES*",
 
             ""
 
+        ];
+
+
+        let total = 0;
+
+        let totalQuantity = 0;
+
+
+        items.forEach((item, index) => {
+
+            const product = getProduct(item.id);
+
+
+            const subtotal =
+
+                product.price * item.quantity;
+
+
+            total += subtotal;
+
+            totalQuantity += item.quantity;
+
+
+            message.push(
+
+                `*${index + 1}. ${product.name}*`,
+
+                `Model ID: ${getModelCode(product.modelId)}`,
+
+                `*Saree ID: ${product.sareeCode}*`,
+
+                `Colour: ${product.colour}`,
+
+                `Category: ${product.category}`,
+
+                `Quantity: ${item.quantity}`,
+
+                `Price: ${money(product.price)}`,
+
+                `Subtotal: ${money(subtotal)}`,
+
+                `View Saree: ${getSareeLink(product.id)}`
+
+            );
+
+
+            if (product.image.startsWith("https:")) {
+
+                message.push(
+
+                    `Photo Link: ${product.image}`
+
+                );
+
+            }
+
+
+            message.push(
+
+                "",
+
+                "---------------------------",
+
+                ""
+
+            );
+
+        });
+
+
+        message.push(
+
+            "*ORDER SUMMARY*",
+
+            "",
+
+            `Total Sarees: ${totalQuantity}`,
+
+            `*Grand Total: ${money(total)}*`,
+
+            "",
+
+            "Delivery charges: To be confirmed",
+
+            "Payment: To be confirmed",
+
+            "",
+
+            "Please confirm availability and order details.",
+
+            "",
+
+            "Thank you!"
+
         );
 
-    });
+
+        openWhatsApp(
+
+            message.join("\n"),
+
+            true
+
+        );
+
+    } finally {
+
+        orderRequestPending = false;
+
+    }
+
+}
 
 
-    // Final Order Summary
+// ==============================
+// INITIALIZE CHECKOUT FORM
+// ==============================
 
-    message.push(
+function initializeCheckoutButton() {
 
-        "*ORDER SUMMARY*",
+    const form = document.getElementById(
 
-        "",
-
-        `Total Sarees: ${totalQuantity}`,
-
-        `*Grand Total: ${money(total)}*`,
-
-        "",
-
-        "Delivery charges: To be confirmed",
-
-        "Payment: To be confirmed",
-
-        "",
-
-        "Please confirm saree availability and order details.",
-
-        "",
-
-        "Thank you!"
+        "checkout-form"
 
     );
 
 
-    // Open Shopkeeper's WhatsApp Directly
+    if (!form) return;
 
-  openWhatsApp(
-    message.join("\n")
-);
 
-closeCheckout();
+    form.onsubmit = submitOrder;
 
-showToast(
-    "Please press Send in WhatsApp to submit your order."
-);
+
+    const button = form.querySelector(
+
+        'button[type="submit"]'
+
+    );
+
+
+    if (button) {
+
+        button.innerHTML = `
+
+            <i class="fa-brands fa-whatsapp"></i>
+
+            Place Order via WhatsApp
+
+        `;
+
+    }
 
 }
 
@@ -2782,7 +4581,7 @@ function contactWhatsApp() {
 
         "Hello Sailaja Saree Collection! " +
 
-        "I would like to know more about your sarees."
+        "I would like to enquire about your sarees."
 
     );
 
@@ -2796,20 +4595,22 @@ function contactWhatsApp() {
 function showToast(message) {
 
     const toast = document.getElementById(
+
         "toast"
+
     );
 
 
     if (!toast) return;
 
 
+    clearTimeout(toastTimer);
+
+
     toast.textContent = message;
 
 
     toast.classList.add("show");
-
-
-    clearTimeout(toastTimer);
 
 
     toastTimer = setTimeout(() => {
@@ -2821,45 +4622,36 @@ function showToast(message) {
 }
 
 
+// =========================================
+// END OF PART 3
+// =========================================
+// =========================================
+// PART 4 - ANIMATIONS AND CLOUD UPDATES
+// =========================================
+
+
 // ==============================
 // MOBILE NAVIGATION
 // ==============================
 
 function toggleMenu() {
 
-    const navbar = document.getElementById(
-        "navbar"
-    );
-
+    const navbar = document.getElementById("navbar");
 
     if (!navbar) return;
 
+    const open = navbar.classList.toggle("open");
 
-    const open = navbar.classList.toggle(
-        "open"
-    );
-
-
-    const menuButton = document.querySelector(
-        ".menu-btn"
-    );
-
+    const menuButton = document.querySelector(".menu-btn");
 
     if (menuButton) {
 
         menuButton.setAttribute(
-
             "aria-expanded",
-
             String(open)
-
         );
 
-
-        const icon = menuButton.querySelector(
-            "i"
-        );
-
+        const icon = menuButton.querySelector("i");
 
         if (icon) {
 
@@ -2882,20 +4674,15 @@ function toggleMenu() {
 
 function initializeNavigation() {
 
-    const navbar = document.getElementById(
-        "navbar"
-    );
+    const navbar = document.getElementById("navbar");
 
-
-    const menuButton = document.querySelector(
-        ".menu-btn"
-    );
-
+    const menuButton = document.querySelector(".menu-btn");
 
     if (!navbar) return;
 
 
     document.querySelectorAll("nav a")
+
         .forEach(link => {
 
             link.addEventListener("click", () => {
@@ -2936,20 +4723,28 @@ function initializeNavigation() {
 // LUXURY STICKY HEADER
 // ==============================
 
+let headerElement = null;
+
+let previousHeaderState = null;
+
+let headerFrame = null;
+
+
 function updateHeader() {
 
-    const header = document.querySelector(
-        "header"
-    );
-
-
-    if (!header) return;
+    if (!headerElement) return;
 
 
     const scrolled = window.scrollY > 50;
 
 
-    header.classList.toggle(
+    if (scrolled === previousHeaderState) return;
+
+
+    previousHeaderState = scrolled;
+
+
+    headerElement.classList.toggle(
 
         "scrolled",
 
@@ -2958,7 +4753,7 @@ function updateHeader() {
     );
 
 
-    header.classList.toggle(
+    headerElement.classList.toggle(
 
         "nav-scrolled",
 
@@ -2969,34 +4764,31 @@ function updateHeader() {
 }
 
 
-// ==============================
-// INITIALIZE HEADER
-// ==============================
-
 function initializeHeader() {
 
-    const header = document.querySelector(
-        "header"
-    );
+    headerElement = document.querySelector("header");
 
 
-    if (!header) return;
+    if (!headerElement) return;
 
 
-    header.classList.add(
-        "luxury-navbar"
-    );
+    headerElement.classList.add("luxury-navbar");
 
 
-    window.addEventListener(
+    window.addEventListener("scroll", () => {
 
-        "scroll",
+        if (headerFrame !== null) return;
 
-        updateHeader,
 
-        { passive: true }
+        headerFrame = requestAnimationFrame(() => {
 
-    );
+            updateHeader();
+
+            headerFrame = null;
+
+        });
+
+    }, { passive: true });
 
 
     updateHeader();
@@ -3004,42 +4796,68 @@ function initializeHeader() {
 }
 
 
-// ==============================
+// =========================================
 // ROYAL 3D SAREE CAROUSEL
+// =========================================
+
+let royalProducts = [];
+
+let royalIndex = 0;
+
+let royalModelId = null;
+
+let royalStartX = null;
+
+let royalDraggedUntil = 0;
+
+let royalInitialized = false;
+
+
+// ==============================
+// RENDER CAROUSEL PRODUCTS
 // ==============================
 
-function initializeRoyalCarousel() {
+function renderRoyalCarousel() {
 
     const stage = document.getElementById(
+
         "royal-stage"
+
     );
 
 
-    if (!stage || !products.length) return;
+    if (!stage) return;
 
 
-    // Display One Saree Per Model
+    royalProducts = sareeModels.map(model => {
 
-    const carouselProducts = sareeModels.map(
-
-        model => getProduct(model.id)
-
-    ).filter(Boolean);
+        const variants = getProductVariants(model.id);
 
 
-    if (!carouselProducts.length) return;
+        return variants.find(
+
+            product => product.available
+
+        ) || variants[0];
+
+    }).filter(Boolean);
 
 
-    let currentIndex = 0;
+    const previousIndex = royalProducts.findIndex(
 
-    let startX = null;
+        product => product.modelId === royalModelId
 
-    let wasDragged = false;
+    );
 
 
-    // Create Carousel Cards
+    royalIndex = previousIndex >= 0
 
-    stage.innerHTML = carouselProducts.map(
+        ? previousIndex
+
+        : 0;
+
+
+    stage.innerHTML = royalProducts.map(
 
         (product, index) => `
 
@@ -3051,17 +4869,38 @@ function initializeRoyalCarousel() {
 
                 data-index="${index}"
 
-                aria-label="${product.name}">
+                aria-label="${escapeHTML(product.name)}">
 
 
-                <img
+                ${product.image
 
-                    src="${product.image}"
+                    ? `<img
 
-                    alt="${product.name}"
+                           src="${escapeHTML(product.image)}"
 
-                    draggable="false">
+                           alt="${escapeHTML(product.name)}"
 
+                           loading="lazy"
+
+                           decoding="async"
+
+                           draggable="false">`
+
+                    : `<div
+
+                           style="width:100%;
+                                  height:100%;
+                                  display:flex;
+                                  align-items:center;
+                                  justify-content:center;
+                                  background:#f5efe7;
+                                  color:#927444;">
+
+                           Photo Coming Soon
+
+                       </div>`
+
+                }
 
             </button>
 
@@ -3070,260 +4909,290 @@ function initializeRoyalCarousel() {
     ).join("");
 
 
-    const cards = Array.from(
+    updateRoyalCarousel();
 
-        stage.querySelectorAll(
-            ".royal-card"
-        )
+}
+
+
+// ==============================
+// UPDATE CAROUSEL POSITION
+// ==============================
+
+function updateRoyalCarousel() {
+
+    const stage = document.getElementById(
+
+        "royal-stage"
 
     );
 
 
-    // ==============================
-    // UPDATE CAROUSEL
-    // ==============================
+    if (!stage) return;
 
-    function updateCarousel() {
 
-        const total = carouselProducts.length;
+    const total = royalProducts.length;
 
 
-        const mobile = window.innerWidth <= 768;
+    const name = document.getElementById("royal-name");
 
+    const category = document.getElementById("royal-category");
 
-        const spacing = mobile ? 105 : 220;
+    const price = document.getElementById("royal-price");
 
+    const counter = document.getElementById("royal-counter");
 
-        cards.forEach((card, index) => {
+    const previous = document.getElementById("royal-prev");
 
-            let offset = index - currentIndex;
+    const next = document.getElementById("royal-next");
 
+    const explore = document.getElementById("royal-explore");
 
-            if (offset > total / 2) {
 
-                offset -= total;
+    if (previous) previous.disabled = total <= 1;
 
-            }
+    if (next) next.disabled = total <= 1;
 
+    if (explore) explore.disabled = total === 0;
 
-            if (offset < -total / 2) {
 
-                offset += total;
-
-            }
-
-
-            const distance = Math.abs(offset);
-
-
-            card.style.transform = `
-
-                translateX(
-                    calc(-50% + ${offset * spacing}px)
-                )
-
-                translateZ(
-                    ${-distance * 120}px
-                )
-
-                rotateY(
-                    ${offset * -30}deg
-                )
-
-                scale(
-                    ${Math.max(0.5, 1 - distance * 0.12)}
-                )
-
-            `;
-
-
-            card.style.zIndex =
-
-                100 - distance;
-
-
-            card.style.opacity =
-
-                distance > 2
-
-                    ? "0"
-
-                    : String(
-                        1 - distance * 0.18
-                    );
-
-
-            card.style.pointerEvents =
-
-                distance > 2
-
-                    ? "none"
-
-                    : "auto";
-
-
-            card.style.visibility =
-
-                distance > 2
-
-                    ? "hidden"
-
-                    : "visible";
-
-
-            card.style.filter =
-
-                `brightness(${Math.max(
-                    0.5,
-                    1 - distance * 0.12
-                )})`;
-
-
-            card.classList.toggle(
-
-                "active",
-
-                offset === 0
-
-            );
-
-
-            card.tabIndex =
-
-                distance > 2 ? -1 : 0;
-
-
-            card.setAttribute(
-
-                "aria-pressed",
-
-                String(offset === 0)
-
-            );
-
-        });
-
-
-        const product =
-            carouselProducts[currentIndex];
-
-
-        const name = document.getElementById(
-            "royal-name"
-        );
-
-
-        const category = document.getElementById(
-            "royal-category"
-        );
-
-
-        const price = document.getElementById(
-            "royal-price"
-        );
-
-
-        const counter = document.getElementById(
-            "royal-counter"
-        );
-
+    if (!total) {
 
         if (name) {
 
-            name.textContent = product.name;
+            name.textContent = catalogueError
+
+                ? "Unable to Load Collection"
+
+                : catalogueReady
+
+                    ? "No Sarees Available"
+
+                    : "Loading Sarees...";
 
         }
 
 
-        if (category) {
+        if (category) category.textContent = "";
 
-            category.textContent = product.category;
+        if (price) price.textContent = "";
 
-        }
-
-
-        if (price) {
-
-            price.textContent = money(product.price);
-
-        }
+        if (counter) counter.textContent = "00 / 00";
 
 
-        if (counter) {
-
-            counter.textContent =
-
-                String(currentIndex + 1)
-                    .padStart(2, "0") +
-
-                " / " +
-
-                String(total)
-                    .padStart(2, "0");
-
-        }
+        return;
 
     }
 
 
-    // ==============================
-    // SELECT CAROUSEL IMAGE
-    // ==============================
-
-    function selectImage(index) {
-
-        const total = carouselProducts.length;
+    const mobile = window.innerWidth <= 768;
 
 
-        currentIndex =
-
-            ((index % total) + total) % total;
+    const spacing = mobile ? 105 : 220;
 
 
-        updateCarousel();
-
-    }
+    const cards = stage.querySelectorAll(".royal-card");
 
 
-    // ==============================
-    // CLICK SIDE IMAGES
-    // ==============================
+    cards.forEach((card, index) => {
 
-    stage.addEventListener("click", event => {
+        let offset = index - royalIndex;
 
-        if (wasDragged) {
 
-            wasDragged = false;
+        if (offset > total / 2) {
 
-            return;
+            offset -= total;
 
         }
 
 
-        const card = event.target.closest(
-            ".royal-card"
+        if (offset < -total / 2) {
+
+            offset += total;
+
+        }
+
+
+        const distance = Math.abs(offset);
+
+
+// Original 3D carousel effect
+
+        card.style.transform = `
+
+            translateX(
+
+                calc(-50% + ${offset * spacing}px)
+
+            )
+
+            translateZ(
+
+                ${-distance * 120}px
+
+            )
+
+            rotateY(
+
+                ${offset * -30}deg
+
+            )
+
+            scale(
+
+                ${Math.max(0.5, 1 - distance * 0.12)}
+
+            )
+
+        `;
+
+
+        card.style.zIndex = 100 - distance;
+
+
+        card.style.opacity = distance > 2
+
+            ? "0"
+
+            : String(1 - distance * 0.18);
+
+
+        card.style.visibility = distance > 2
+
+            ? "hidden"
+
+            : "visible";
+
+
+        card.style.pointerEvents = distance > 2
+
+            ? "none"
+
+            : "auto";
+
+
+        card.style.filter =
+
+            `brightness(${Math.max(
+
+                0.5,
+
+                1 - distance * 0.12
+
+            )})`;
+
+
+        card.classList.toggle(
+
+            "active",
+
+            offset === 0
+
         );
 
 
-        if (!card) return;
+        card.tabIndex = distance > 2 ? -1 : 0;
 
 
-        const index = Number(
-            card.dataset.index
+        card.setAttribute(
+
+            "aria-pressed",
+
+            String(offset === 0)
+
         );
-
-
-        if (!Number.isInteger(index)) return;
-
-
-        selectImage(index);
 
     });
 
 
-    // ==============================
-    // PREVIOUS BUTTON
-    // ==============================
+    const product = royalProducts[royalIndex];
+
+
+    royalModelId = product.modelId;
+
+
+    if (name) {
+
+        name.textContent = product.name;
+
+    }
+
+
+    if (category) {
+
+        category.textContent = product.category;
+
+    }
+
+
+    if (price) {
+
+        price.textContent = money(product.price) +
+
+            (product.available ? "" : " — Sold Out");
+
+    }
+
+
+    if (counter) {
+
+        counter.textContent =
+
+            String(royalIndex + 1).padStart(2, "0") +
+
+            " / " +
+
+            String(total).padStart(2, "0");
+
+    }
+
+}
+
+
+// ==============================
+// SELECT CAROUSEL IMAGE
+// ==============================
+
+function selectRoyalImage(index) {
+
+    const total = royalProducts.length;
+
+
+    if (!total) return;
+
+
+    royalIndex =
+
+        ((index % total) + total) % total;
+
+
+    updateRoyalCarousel();
+
+}
+
+
+// ==============================
+// INITIALIZE CAROUSEL CONTROLS
+// ==============================
+
+function initializeRoyalCarousel() {
+
+    if (royalInitialized) return;
+
+
+    const stage = document.getElementById(
+
+        "royal-stage"
+
+    );
+
+
+    if (!stage) return;
+
+
+    royalInitialized = true;
+
+
+// Previous button
 
     document.getElementById("royal-prev")
 
@@ -3331,17 +5200,12 @@ function initializeRoyalCarousel() {
 
             event.preventDefault();
 
-
-            selectImage(
-                currentIndex - 1
-            );
+            selectRoyalImage(royalIndex - 1);
 
         });
 
 
-    // ==============================
-    // NEXT BUTTON
-    // ==============================
+// Next button
 
     document.getElementById("royal-next")
 
@@ -3349,119 +5213,119 @@ function initializeRoyalCarousel() {
 
             event.preventDefault();
 
-
-            selectImage(
-                currentIndex + 1
-            );
+            selectRoyalImage(royalIndex + 1);
 
         });
 
 
-    // ==============================
-    // EXPLORE SELECTED SAREE
-    // ==============================
+// Explore selected saree
 
     document.getElementById("royal-explore")
 
-        ?.addEventListener("click", event => {
+        ?.addEventListener("click", () => {
 
-            event.preventDefault();
-
-
-            const product =
-                carouselProducts[currentIndex];
+            const product = royalProducts[royalIndex];
 
 
-            openProduct(product.id);
+            if (product) {
+
+                openProduct(product.id);
+
+            }
 
         });
 
 
-    // ==============================
-    // SWIPE AND DRAG
-    // ==============================
+// Select an image
 
-    stage.addEventListener(
+    stage.addEventListener("click", event => {
 
-        "pointerdown",
-
-        event => {
-
-            if (event.button !== 0) return;
+        if (Date.now() < royalDraggedUntil) return;
 
 
-            startX = event.clientX;
+        const card = event.target.closest(".royal-card");
 
 
-            wasDragged = false;
-
-        }
-
-    );
+        if (!card) return;
 
 
-    window.addEventListener(
-
-        "pointerup",
-
-        event => {
-
-            if (startX === null) return;
+        const index = Number(card.dataset.index);
 
 
-            const difference =
-
-                event.clientX - startX;
+        if (!Number.isInteger(index)) return;
 
 
-            startX = null;
+        if (index === royalIndex) {
+
+            const product = royalProducts[index];
 
 
-            if (Math.abs(difference) > 50) {
+            if (product) {
 
-                wasDragged = true;
-
-
-                selectImage(
-
-                    currentIndex +
-
-                    (difference < 0 ? 1 : -1)
-
-                );
-
-
-                setTimeout(() => {
-
-                    wasDragged = false;
-
-                }, 300);
+                openProduct(product.id);
 
             }
 
-        }
+        } else {
 
-    );
-
-
-    window.addEventListener(
-
-        "pointercancel",
-
-        () => {
-
-            startX = null;
-
-            wasDragged = false;
+            selectRoyalImage(index);
 
         }
 
-    );
+    });
 
 
-    // ==============================
-    // KEYBOARD NAVIGATION
-    // ==============================
+// Swipe and drag
+
+    stage.addEventListener("pointerdown", event => {
+
+        if (event.button !== 0) return;
+
+
+        royalStartX = event.clientX;
+
+    });
+
+
+    window.addEventListener("pointerup", event => {
+
+        if (royalStartX === null) return;
+
+
+        const difference =
+
+            event.clientX - royalStartX;
+
+
+        royalStartX = null;
+
+
+        if (Math.abs(difference) > 50) {
+
+            royalDraggedUntil = Date.now() + 300;
+
+
+            selectRoyalImage(
+
+                royalIndex +
+
+                (difference < 0 ? 1 : -1)
+
+            );
+
+        }
+
+    });
+
+
+    window.addEventListener("pointercancel", () => {
+
+        royalStartX = null;
+
+    });
+
+
+// Keyboard navigation
 
     stage.addEventListener("keydown", event => {
 
@@ -3469,10 +5333,7 @@ function initializeRoyalCarousel() {
 
             event.preventDefault();
 
-
-            selectImage(
-                currentIndex + 1
-            );
+            selectRoyalImage(royalIndex + 1);
 
         }
 
@@ -3481,110 +5342,118 @@ function initializeRoyalCarousel() {
 
             event.preventDefault();
 
-
-            selectImage(
-                currentIndex - 1
-            );
+            selectRoyalImage(royalIndex - 1);
 
         }
 
     });
 
 
-    // ==============================
-    // RESPONSIVE CAROUSEL
-    // ==============================
+// Responsive carousel
 
-    window.addEventListener(
-
-        "resize",
-
-        updateCarousel
-
-    );
+    let resizeFrame = null;
 
 
-    updateCarousel();
+    window.addEventListener("resize", () => {
+
+        if (resizeFrame !== null) return;
+
+
+        resizeFrame = requestAnimationFrame(() => {
+
+            resizeFrame = null;
+
+            updateRoyalCarousel();
+
+        });
+
+    }, { passive: true });
+
+
+    renderRoyalCarousel();
 
 }
 
 
-// ==============================
-// END OF PART 3
-// ==============================
-// ==============================
-// FABRIC MAGNIFICATION
-// ==============================
+// =========================================
+// PRODUCT IMAGE MAGNIFICATION
+// =========================================
 
 function enableProductMagnifiers() {
 
     if (!desktopMotion.matches) return;
 
 
-    document.querySelectorAll(
-        ".product-image"
-    ).forEach(container => {
+    document.querySelectorAll(".product-image")
+
+        .forEach(container => {
+
+            if (container.dataset.magnifierReady) return;
 
 
-        if (container.dataset.magnifierReady) {
-
-            return;
-
-        }
+            const image = container.querySelector("img");
 
 
-        const image = container.querySelector(
-            "img"
-        );
+            if (!image) return;
 
 
-        if (!image) return;
+            container.dataset.magnifierReady = "true";
 
 
-        container.dataset.magnifierReady = "true";
+            container.classList.add("saree-magnifiable");
 
 
-        container.classList.add(
-            "saree-magnifiable"
-        );
+            const lens = document.createElement("div");
 
 
-        const lens = document.createElement(
-            "div"
-        );
+            lens.className = "saree-magnifier";
 
 
-        lens.className = "saree-magnifier";
+            lens.setAttribute("aria-hidden", "true");
 
 
-        lens.setAttribute(
-            "aria-hidden",
-            "true"
-        );
+            container.appendChild(lens);
 
 
-        container.appendChild(lens);
+            const zoom = 2.5;
 
 
-        const zoom = 2.5;
+            let frame = null;
+
+            let latestEvent = null;
 
 
-        function hideLens() {
+            function hideLens() {
 
-            container.classList.remove(
-                "magnifying"
-            );
+                if (frame !== null) {
 
-            lens.style.opacity = "0";
+                    cancelAnimationFrame(frame);
 
-        }
+                    frame = null;
+
+                }
 
 
-        container.addEventListener(
+                latestEvent = null;
 
-            "pointermove",
 
-            event => {
+                container.classList.remove("magnifying");
+
+
+                lens.style.opacity = "0";
+
+            }
+
+
+            function updateLens() {
+
+                frame = null;
+
+
+                const event = latestEvent;
+
+
+                if (!event || !container.isConnected) return;
 
 
                 if (
@@ -3609,38 +5478,30 @@ function enableProductMagnifiers() {
 
 
                 const rect =
+
                     container.getBoundingClientRect();
 
 
-                if (!rect.width || !rect.height) {
+                if (!rect.width || !rect.height) return;
 
-                    return;
 
-                }
+                const width = container.clientWidth;
+
+                const height = container.clientHeight;
 
 
                 const x =
-                    event.clientX - rect.left;
+
+                    (event.clientX - rect.left) /
+
+                    rect.width * width;
 
 
                 const y =
-                    event.clientY - rect.top;
 
+                    (event.clientY - rect.top) /
 
-                const width =
-                    container.clientWidth;
-
-
-                const height =
-                    container.clientHeight;
-
-
-                const localX =
-                    x / rect.width * width;
-
-
-                const localY =
-                    y / rect.height * height;
+                    rect.height * height;
 
 
                 const coverScale = Math.max(
@@ -3672,29 +5533,23 @@ function enableProductMagnifiers() {
                     (imageHeight - height) / 2;
 
 
-                const lensWidth =
+                const lensWidth = lens.offsetWidth || 140;
 
-                    lens.offsetWidth || 140;
-
-
-                const lensHeight =
-
-                    lens.offsetHeight || 140;
+                const lensHeight = lens.offsetHeight || 140;
 
 
-                lens.style.left =
+                lens.style.left = `${x}px`;
 
-                    `${localX}px`;
-
-
-                lens.style.top =
-
-                    `${localY}px`;
+                lens.style.top = `${y}px`;
 
 
                 lens.style.backgroundImage =
 
-                    `url("${image.currentSrc || image.src}")`;
+                    `url(${JSON.stringify(
+
+                        image.currentSrc || image.src
+
+                    )})`;
 
 
                 lens.style.backgroundSize =
@@ -3706,56 +5561,80 @@ function enableProductMagnifiers() {
 
                 lens.style.backgroundPosition =
 
-                    `${lensWidth / 2 -
-                        (localX + offsetX) * zoom}px ` +
+                    `${lensWidth / 2 - (x + offsetX) * zoom}px ` +
 
-                    `${lensHeight / 2 -
-                        (localY + offsetY) * zoom}px`;
+                    `${lensHeight / 2 - (y + offsetY) * zoom}px`;
 
 
                 lens.style.opacity = "1";
 
 
-                container.classList.add(
-                    "magnifying"
-                );
+                container.classList.add("magnifying");
 
             }
 
-        );
+
+            container.addEventListener(
+
+                "pointermove",
+
+                event => {
+
+                    latestEvent = event;
 
 
-        container.addEventListener(
+                    if (frame === null) {
 
-            "pointerleave",
+                        frame = requestAnimationFrame(
 
-            hideLens
+                            updateLens
 
-        );
+                        );
+
+                    }
+
+                },
+
+                { passive: true }
+
+            );
 
 
-        container.addEventListener(
+            container.addEventListener(
 
-            "pointercancel",
+                "pointerleave",
 
-            hideLens
+                hideLens
 
-        );
+            );
 
-    });
+
+            container.addEventListener(
+
+                "pointercancel",
+
+                hideLens
+
+            );
+
+        });
 
 }
 
 
-// ==============================
-// HIDE WEBSITE LOADER
-// ==============================
+// =========================================
+// WEBSITE LOADING ANIMATION
+// =========================================
+
+let loaderSafetyTimer;
+
 
 function hideLoader() {
 
-    const loader = document.querySelector(
-        ".loader"
-    );
+    clearTimeout(loaderSafetyTimer);
+
+
+    const loader = document.querySelector(".loader");
 
 
     if (loader) {
@@ -3769,16 +5648,13 @@ function hideLoader() {
 }
 
 
-// ==============================
+// =========================================
 // GSAP WEBSITE ANIMATIONS
-// ==============================
+// =========================================
 
 function startAnimations() {
 
-
-    const loader = document.querySelector(
-        ".loader"
-    );
+    const loader = document.querySelector(".loader");
 
 
     if (
@@ -3796,23 +5672,20 @@ function startAnimations() {
     }
 
 
-    // ==============================
-    // ORIGINAL INTRO ANIMATION
-    // ==============================
-
     const intro = gsap.timeline();
 
 
-    if (loader) {
+// Loading screen animation
 
+    if (loader) {
 
         intro.from(".loader-content", {
 
             opacity: 0,
 
-            y: 30,
+            y: 15,
 
-            duration: 0.7
+            duration: 0.3
 
         });
 
@@ -3821,52 +5694,54 @@ function startAnimations() {
 
             yPercent: -100,
 
-            duration: 0.9,
+            duration: 0.4,
 
-            delay: 0.5,
+            delay: 0.1,
 
-            ease: "power4.inOut",
+            ease: "power3.inOut",
 
             onComplete: hideLoader
 
         });
 
+    } else {
+
+        hideLoader();
+
     }
 
 
-    // Hero Text Animation
+// Hero text animation
 
     intro.from(".hero-content > *", {
 
         opacity: 0,
 
-        y: 60,
+        y: 30,
 
-        duration: 1,
+        duration: 0.6,
 
-        stagger: 0.2,
+        stagger: 0.08,
 
         ease: "power3.out"
 
-    }, "-=0.3");
+    }, "-=0.2");
 
 
-    // Navbar Animation
+// Navbar animation
 
     intro.from("header", {
 
         opacity: 0,
 
-        y: -30,
+        y: -15,
 
-        duration: 0.7
+        duration: 0.4
 
-    }, "-=0.8");
+    }, "-=0.4");
 
 
-    // ==============================
-    // SCROLL TRIGGER
-    // ==============================
+// Scroll animations
 
     if (typeof ScrollTrigger === "undefined") {
 
@@ -3878,33 +5753,30 @@ function startAnimations() {
     gsap.registerPlugin(ScrollTrigger);
 
 
-    // ==============================
-    // ORIGINAL EXPANDING HERO
-    // ==============================
+// Original expanding hero section
 
-    if (document.querySelector(".hero-image")) {
+    // FULL SCREEN RESPONSIVE HERO ANIMATION
 
+if (document.querySelector(".hero-image")) {
+
+    const heroAnimation = gsap.matchMedia();
+
+    // Laptop and desktop
+
+    heroAnimation.add("(min-width: 769px)", () => {
 
         gsap.fromTo(
 
-            ".hero-image",
+            ".hero-image img",
 
             {
-
-                scale: 0.86,
-
-                borderRadius: "35px"
-
+                scale: 1.08
             },
 
             {
-
                 scale: 1,
 
-                borderRadius: "0px",
-
                 ease: "none",
-
 
                 scrollTrigger: {
 
@@ -3924,19 +5796,60 @@ function startAnimations() {
 
         );
 
-    }
+    });
 
 
-    // ==============================
-    // SECTION HEADING REVEAL
-    // ==============================
+    // Preserve original mobile animation
+
+    heroAnimation.add("(max-width: 768px)", () => {
+
+        gsap.fromTo(
+
+            ".hero-image",
+
+            {
+                scale: 0.86,
+
+                borderRadius: "35px"
+            },
+
+            {
+                scale: 1,
+
+                borderRadius: "0px",
+
+                ease: "none",
+
+                scrollTrigger: {
+
+                    trigger: ".hero",
+
+                    start: "top top",
+
+                    end: "+=350",
+
+                    scrub: 1,
+
+                    pin: true
+
+                }
+
+            }
+
+        );
+
+    });
+
+}
+
+
+// Section reveal animations
 
     gsap.utils.toArray(
 
         ".section-heading, .about-content, .contact h2"
 
     ).forEach(element => {
-
 
         gsap.from(element, {
 
@@ -3947,7 +5860,6 @@ function startAnimations() {
             duration: 1,
 
             ease: "power3.out",
-
 
             scrollTrigger: {
 
@@ -3964,13 +5876,10 @@ function startAnimations() {
     });
 
 
-    // ==============================
-    // COLLECTION REVEAL
-    // NO 3D PRODUCT CARD EFFECT
-    // ==============================
+// Simple collection animation
+// No 3D effect on collection cards
 
     if (document.querySelector(".product-grid")) {
-
 
         gsap.from(".product-grid", {
 
@@ -3979,7 +5888,6 @@ function startAnimations() {
             y: 70,
 
             duration: 1.2,
-
 
             scrollTrigger: {
 
@@ -3996,12 +5904,9 @@ function startAnimations() {
     }
 
 
-    // ==============================
-    // ABOUT IMAGE ANIMATION
-    // ==============================
+// About image reveal
 
     if (document.querySelector(".about-image")) {
-
 
         gsap.from(".about-image", {
 
@@ -4010,7 +5915,6 @@ function startAnimations() {
             scale: 0.92,
 
             duration: 1.2,
-
 
             scrollTrigger: {
 
@@ -4027,12 +5931,9 @@ function startAnimations() {
     }
 
 
-    // ==============================
-    // ROYAL CAROUSEL HEADING
-    // ==============================
+// Royal showcase reveal
 
     if (document.querySelector(".royal-heading")) {
-
 
         gsap.from(".royal-heading", {
 
@@ -4041,7 +5942,6 @@ function startAnimations() {
             y: 40,
 
             duration: 1,
-
 
             scrollTrigger: {
 
@@ -4060,166 +5960,322 @@ function startAnimations() {
 }
 
 
-// ==============================
-// MODAL OUTSIDE CLICK
-// ==============================
+// =========================================
+// KEYBOARD AND MODAL CONTROLS
+// =========================================
 
 function initializeKeyboardEvents() {
 
-
     const productModal = document.getElementById(
+
         "product-modal"
+
     );
 
 
     const checkoutModal = document.getElementById(
+
         "checkout-modal"
+
     );
 
 
-    // Close Product Modal
+    function outsideClick(modal, closeFunction) {
 
-    if (productModal) {
-
-
-        productModal.addEventListener(
-
-            "click",
-
-            event => {
+        if (!modal) return;
 
 
-                if (event.target !== productModal) {
+        modal.addEventListener("click", event => {
 
-                    return;
-
-                }
+            if (event.target !== modal) return;
 
 
-                const rect =
-                    productModal.getBoundingClientRect();
+            const rect = modal.getBoundingClientRect();
 
 
-                const outside =
+            const outside =
 
-                    event.clientX < rect.left ||
+                event.clientX < rect.left ||
 
-                    event.clientX > rect.right ||
+                event.clientX > rect.right ||
 
-                    event.clientY < rect.top ||
+                event.clientY < rect.top ||
 
-                    event.clientY > rect.bottom;
+                event.clientY > rect.bottom;
 
 
-                if (outside) {
+            if (outside) {
 
-                    closeProduct();
-
-                }
+                closeFunction();
 
             }
 
-        );
+        });
 
     }
 
 
-    // Close Checkout Modal
-
-    if (checkoutModal) {
+    outsideClick(productModal, closeProduct);
 
 
-        checkoutModal.addEventListener(
-
-            "click",
-
-            event => {
+    outsideClick(checkoutModal, closeCheckout);
 
 
-                if (event.target !== checkoutModal) {
+    productModal?.addEventListener("close", () => {
 
-                    return;
+        activeProductId = null;
 
-                }
+        modalQuantity = 1;
 
-
-                const rect =
-                    checkoutModal.getBoundingClientRect();
+    });
 
 
-                const outside =
+// Escape key
 
-                    event.clientX < rect.left ||
+    document.addEventListener("keydown", event => {
 
-                    event.clientX > rect.right ||
-
-                    event.clientY < rect.top ||
-
-                    event.clientY > rect.bottom;
+        if (event.key !== "Escape") return;
 
 
-                if (outside) {
+        if (
 
-                    closeCheckout();
+            productModal?.open ||
 
-                }
+            checkoutModal?.open
 
-            }
+        ) return;
+
+
+        const panel = document.getElementById(
+
+            "cart-panel"
 
         );
+
+
+        if (panel?.classList.contains("open")) {
+
+            toggleCart();
+
+            return;
+
+        }
+
+
+        const navbar = document.getElementById("navbar");
+
+
+        if (navbar?.classList.contains("open")) {
+
+            toggleMenu();
+
+        }
+
+    });
+
+}
+
+
+// =========================================
+// AUTOMATIC CUSTOMER WEBSITE UPDATES
+// =========================================
+
+let catalogueRefreshPromise = null;
+
+let catalogueRefreshTimer = null;
+
+let sharedLinkHandled = false;
+
+
+// ==============================
+// REFRESH CLOUD PRODUCTS
+// ==============================
+
+async function refreshCatalogue() {
+
+    if (catalogueRefreshPromise) {
+
+        return catalogueRefreshPromise;
 
     }
 
 
-    // ==============================
-    // ESCAPE KEY
-    // ==============================
+    catalogueRefreshPromise = (async () => {
 
-    document.addEventListener(
+        const wasReady = catalogueReady;
 
-        "keydown",
-
-        event => {
+        const hadError = catalogueError;
 
 
-            if (event.key !== "Escape") return;
+        const result = await loadCatalogue();
 
+
+        const statusChanged =
+
+            wasReady !== catalogueReady ||
+
+            hadError !== catalogueError;
+
+
+        try {
 
             if (
 
-                productModal?.open ||
+                result.changed ||
 
-                checkoutModal?.open
+                statusChanged ||
+
+                !wasReady
 
             ) {
 
-                return;
+                displayProducts();
+
+
+                updateCart();
+
+
+                renderRoyalCarousel();
+
+
+// Update open product details when necessary
+
+                const modal = document.getElementById(
+
+                    "product-modal"
+
+                );
+
+
+                if (modal?.open && activeProductId !== null) {
+
+                    const product = getProduct(activeProductId);
+
+
+                    if (product) {
+
+                        openProduct(
+
+                            product.id,
+
+                            getModalQuantity()
+
+                        );
+
+                    } else if (catalogueReady) {
+
+                        closeProduct();
+
+
+                        showToast(
+
+                            "This saree is no longer available"
+
+                        );
+
+                    }
+
+                }
+
+
+                if (typeof ScrollTrigger !== "undefined") {
+
+                    requestAnimationFrame(() => {
+
+                        ScrollTrigger.refresh();
+
+                    });
+
+                }
 
             }
 
 
-            const panel = document.getElementById(
-                "cart-panel"
-            );
+// Open a shared product link after database loading
+
+            if (result.success && !sharedLinkHandled) {
+
+                sharedLinkHandled = true;
 
 
-            if (panel?.classList.contains("open")) {
-
-                toggleCart();
-
-                return;
+                openSharedSaree();
 
             }
 
 
-            const navbar = document.getElementById(
-                "navbar"
+            return result;
+
+        } catch (error) {
+
+            console.error(
+
+                "Catalogue display error:",
+
+                error
+
             );
 
 
-            if (navbar?.classList.contains("open")) {
+            catalogueError = true;
 
-                toggleMenu();
+
+            return {
+
+                success: false,
+
+                changed: false
+
+            };
+
+        }
+
+    })();
+
+
+    try {
+
+        return await catalogueRefreshPromise;
+
+    } finally {
+
+        catalogueRefreshPromise = null;
+
+    }
+
+}
+
+
+// ==============================
+// AUTOMATIC REFRESH EVERY 30 SECONDS
+// ==============================
+
+function startCatalogueUpdates() {
+
+    if (catalogueRefreshTimer !== null) return;
+
+
+    catalogueRefreshTimer = setInterval(() => {
+
+        if (document.visibilityState === "visible") {
+
+            refreshCatalogue();
+
+        }
+
+    }, 30000);
+
+
+// Refresh when customer returns to the website
+
+    document.addEventListener(
+
+        "visibilitychange",
+
+        () => {
+
+            if (document.visibilityState === "visible") {
+
+                refreshCatalogue();
 
             }
 
@@ -4227,115 +6283,76 @@ function initializeKeyboardEvents() {
 
     );
 
-}
+
+// Refresh when browser window receives focus
+
+    window.addEventListener("focus", () => {
+
+        refreshCatalogue();
+
+    });
 
 
-// ==============================
-// UPDATE CHECKOUT BUTTON
-// ==============================
+// Refresh when internet connection returns
 
-function initializeCheckoutButton() {
+    window.addEventListener("online", () => {
 
+        refreshCatalogue();
 
-    const button = document.querySelector(
-
-        '#checkout-form button[type="submit"]'
-
-    );
-
-
-    if (button) {
-
-
-        button.innerHTML = `
-
-            <i class="fa-brands fa-whatsapp"></i>
-
-            Place Order via WhatsApp
-
-        `;
-
-    }
+    });
 
 }
 
 
-// ==============================
-// INITIALIZE WEBSITE
-// ==============================
+// =========================================
+// INITIALIZE COMPLETE WEBSITE
+// =========================================
+
+let websiteInitialized = false;
+
 
 function initializeWebsite() {
 
+    if (websiteInitialized) return;
 
-    // Safety Loader Timeout
 
-    setTimeout(
+    websiteInitialized = true;
+
+
+// Prevent loader from getting stuck
+
+    loaderSafetyTimer = setTimeout(
 
         hideLoader,
 
-        4500
+        2000
 
     );
 
 
     try {
 
-
-        // Collection Filters
-
         createCollectionControls();
-
 
         initializeFilters();
 
-
-        // Navbar Wishlist
-
         initializeWishlistNavigation();
-
-
-        // Display Sarees
 
         displayProducts();
 
-
-        // Shopping Bag
-
         updateCart();
-
-
-        // Wishlist Count
-
-        updateWishlistCount();
-
-
-        // Mobile Navigation
 
         initializeNavigation();
 
-
-        // Sticky Navbar
-
         initializeHeader();
-
-
-        // Original Royal Carousel
 
         initializeRoyalCarousel();
 
-
-        // Keyboard and Modal Controls
-
         initializeKeyboardEvents();
-
-
-        // Checkout Button
 
         initializeCheckoutButton();
 
-
     } catch (error) {
-
 
         console.error(
 
@@ -4351,18 +6368,13 @@ function initializeWebsite() {
     }
 
 
-    // ==============================
-    // START WEBSITE ANIMATIONS
-    // ==============================
+// Start animations
 
     try {
 
-
         startAnimations();
 
-
     } catch (error) {
-
 
         console.warn(
 
@@ -4377,15 +6389,24 @@ function initializeWebsite() {
 
     }
 
+
+// Load products from Supabase
+
+    refreshCatalogue();
+
+
+// Start automatic customer website updates
+
+    startCatalogueUpdates();
+
 }
 
 
-// ==============================
-// START AFTER HTML LOADS
-// ==============================
+// =========================================
+// START WEBSITE AFTER HTML LOADS
+// =========================================
 
 if (document.readyState === "loading") {
-
 
     document.addEventListener(
 
@@ -4397,326 +6418,14 @@ if (document.readyState === "loading") {
 
     );
 
-
 } else {
-
 
     initializeWebsite();
 
 }
 
 
-// ==============================
-// END OF PART 4
-// COMPLETE JAVASCRIPT
-// ==============================
-// ==============================
-// GENERATE DIRECT SAREE LINK
-// ==============================
 
-function getSareeLink(id) {
-
-    const product = getProduct(id);
-
-    if (!product) return "";
-
-    const url = new URL(window.location.href);
-
-    url.search = "";
-    url.hash = "";
-
-    url.searchParams.set(
-        "saree",
-        product.sareeCode
-    );
-
-    return url.toString();
-
-}
-
-
-// ==============================
-// COPY SAREE ID
-// ==============================
-
-async function copySareeId(id) {
-
-    const product = getProduct(id);
-
-    if (!product) return;
-
-    try {
-
-        await navigator.clipboard.writeText(
-            product.sareeCode
-        );
-
-        showToast(
-            "Saree ID copied: " + product.sareeCode
-        );
-
-    } catch {
-
-        window.prompt(
-            "Copy Saree ID:",
-            product.sareeCode
-        );
-
-    }
-
-}
-
-
-// ==============================
-// COPY DIRECT PRODUCT LINK
-// ==============================
-
-async function copySareeLink(id) {
-
-    const link = getSareeLink(id);
-
-    if (!link) return;
-
-    try {
-
-        await navigator.clipboard.writeText(link);
-
-        showToast("Saree link copied!");
-
-    } catch {
-
-        window.prompt(
-            "Copy saree link:",
-            link
-        );
-
-    }
-
-}
-
-
-// ==============================
-// SHARE SAREE ON WHATSAPP
-// ==============================
-
-function shareSaree(id) {
-
-    const product = getProduct(id);
-
-    if (!product) return;
-
-    const message = [
-
-        "*SAILAJA SAREE COLLECTION*",
-
-        "",
-
-        product.name,
-
-        `Saree ID: ${product.sareeCode}`,
-
-        `Colour: ${product.colour}`,
-
-        `Price: ${money(product.price)}`,
-
-        "",
-
-        "View this beautiful saree:",
-
-        getSareeLink(id)
-
-    ].join("\n");
-
-    window.open(
-
-        "https://wa.me/?text=" +
-        encodeURIComponent(message),
-
-        "_blank",
-
-        "noopener,noreferrer"
-
-    );
-
-}
-
-
-// ==============================
-// PRODUCT SHARING BUTTONS
-// ==============================
-
-const originalOpenProduct = openProduct;
-
-openProduct = function(id, quantity = 1) {
-
-    const product = getProduct(id);
-
-    if (!product) return;
-
-    originalOpenProduct(id, quantity);
-
-    const details = document.querySelector(
-        "#modal-content .modal-details"
-    );
-
-    if (!details) return;
-
-    details.insertAdjacentHTML(
-
-        "beforeend",
-
-        `
-
-        <div class="product-share-tools">
-
-            <button
-                type="button"
-                onclick="copySareeId(${product.id})">
-
-                <i class="fa-regular fa-copy"></i>
-
-                Copy Saree ID
-
-            </button>
-
-            <button
-                type="button"
-                onclick="copySareeLink(${product.id})">
-
-                <i class="fa-solid fa-link"></i>
-
-                Copy Link
-
-            </button>
-
-            <button
-                type="button"
-                onclick="shareSaree(${product.id})">
-
-                <i class="fa-brands fa-whatsapp"></i>
-
-                Share Saree
-
-            </button>
-
-        </div>
-
-        `
-
-    );
-
-};
-
-
-// ==============================
-// OPEN SAREE FROM SHARED LINK
-// ==============================
-
-function openSharedSaree() {
-
-    const params = new URLSearchParams(
-        window.location.search
-    );
-
-    const code = params.get("saree");
-
-    if (!code) return;
-
-    const product = products.find(item =>
-
-        item.sareeCode.toLowerCase() ===
-        code.toLowerCase()
-
-    );
-
-    if (!product) {
-
-        showToast(
-            "This saree is no longer listed"
-        );
-
-        return;
-
-    }
-
-    selectedVariants.set(
-        product.modelId,
-        product.id
-    );
-
-    displayProducts();
-
-    document.getElementById("collections")
-        ?.scrollIntoView();
-
-    openProduct(product.id);
-
-}
-
-
-if (document.readyState === "loading") {
-
-    document.addEventListener(
-        "DOMContentLoaded",
-        openSharedSaree,
-        { once: true }
-    );
-
-} else {
-
-    openSharedSaree();
-
-}
-// ==============================
-// GENERATE ORDER REFERENCE
-// ==============================
-
-function generateOrderId() {
-
-    const date = new Date();
-
-    const year = date.getFullYear();
-
-    const month = String(
-        date.getMonth() + 1
-    ).padStart(2, "0");
-
-    const day = String(
-        date.getDate()
-    ).padStart(2, "0");
-
-    const random = crypto.randomUUID()
-        .replace(/-/g, "")
-        .slice(0, 8)
-        .toUpperCase();
-
-    return `ORD-${year}${month}${day}-${random}`;
-
-}
-// ==============================
-// CLEAR SHOPPING BAG
-// ==============================
-
-function clearCart() {
-
-    if (!cart.length) {
-
-        showToast("Your shopping bag is already empty");
-
-        return;
-
-    }
-
-    const confirmed = confirm(
-        "Are you sure you want to clear your shopping bag?"
-    );
-
-    if (!confirmed) return;
-
-    cart = [];
-
-    updateCart();
-
-    showToast("Shopping bag cleared successfully");
-
-}
+// =========================================
+// END OF SAILAJA WEBSITE JAVASCRIPT
+// =========================================
